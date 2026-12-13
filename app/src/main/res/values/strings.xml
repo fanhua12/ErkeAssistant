@@ -2,22 +2,72 @@
     <string name="app_name">二课助手</string>
     <string name="tab_plaza">活动广场</string>
     <string name="tab_mine">我的活动</string>
+
     <string name="login_title">登录到梦空间账号</string>
     <string name="hint_account">手机号 / 账号</string>
     <string name="hint_password">密码</string>
     <string name="btn_login">登 录</string>
+    <string name="login_progress">登录中…</string>
+    <string name="login_tip">账号为到梦空间的手机号或学号，账号信息只保存在本机。</string>
+    <string name="logout">退出登录</string>
+    <string name="logout_confirm">退出当前账号？</string>
+    <string name="session_expired">登录已失效，请重新登录</string>
+
     <string name="btn_remind">提醒我报名</string>
     <string name="btn_reminded">已设提醒</string>
     <string name="btn_signup">立即报名</string>
+    <string name="btn_cancel_signup">取消报名</string>
     <string name="btn_cancel_remind">取消提醒</string>
+
     <string name="state_soon">未开始报名</string>
     <string name="state_open">报名中</string>
     <string name="state_full">已满员</string>
     <string name="state_running">进行中</string>
     <string name="state_ended">已结束</string>
+
     <string name="mine_signed_up">已报名</string>
     <string name="mine_completed">已完成</string>
     <string name="mark_completed">标为已完成</string>
     <string name="undo_completed">撤销</string>
+    <string name="mark_tip">已标为已完成（仅本机记录）</string>
+    <string name="undo_tip">已移回「已报名」</string>
+
+    <string name="load_more">加载更多</string>
+    <string name="loading">加载中…</string>
+    <string name="no_more">没有更多了</string>
+    <string name="empty_plaza">还没拉到活动，下拉刷新试试</string>
+    <string name="empty_mine">还没有报名过活动</string>
+
+    <string name="detail_title">活动详情</string>
+    <string name="label_state">状态</string>
+    <string name="label_category">分类</string>
+    <string name="label_level">级别</string>
+    <string name="label_organizer">主办方</string>
+    <string name="label_place">地点</string>
+    <string name="label_credit">学分 / 积分</string>
+    <string name="label_sign_time">报名时间</string>
+    <string name="label_act_time">活动时间</string>
+    <string name="label_quota">报名名额</string>
+    <string name="label_jointip">报名提示</string>
+    <string name="label_share">分享链接</string>
+    <string name="label_desc">活动简介</string>
+    <string name="detail_raw_show">展开原始数据</string>
+    <string name="detail_raw_hide">收起原始数据</string>
+
+    <string name="confirm_signup_title">确认报名</string>
+    <string name="confirm_signup_message">确定要报名这个活动吗？</string>
+    <string name="confirm_cancel_title">取消报名</string>
+    <string name="confirm_cancel_message">确定取消报名这个活动吗？此操作会在到梦空间服务器生效。</string>
+    <string name="signup_success">报名成功</string>
+    <string name="cancel_signup_success">已取消报名</string>
+    <string name="signup_need_form">这个活动报名需要填写额外信息（表单 / 验证码），请到官方「到梦空间」App 里完成报名。</string>
+
+    <string name="reminder_dialog_title">什么时候提醒你？</string>
+    <string name="reminder_set">好，将在报名开始前 %d 分钟提醒你</string>
+    <string name="reminder_cancelled">已取消提醒</string>
+    <string name="reminder_need_permission">Android 12 及以上系统需要授予「闹钟和提醒」权限，才能准点提醒。请到系统设置里允许后回来重试。</string>
+    <string name="btn_go_settings">去设置</string>
     <string name="notification_channel_reminder">报名提醒</string>
+    <string name="reminder_notify_title">报名即将开始</string>
+    <string name="notify_action_signup">立即报名</string>
 </resources>

@@ -1,0 +1,225 @@
+package com.erke.assistant.ui;
+
+import android.graphics.drawable.GradientDrawable;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.erke.assistant.R;
+import com.erke.assistant.model.Activity;
+import com.erke.assistant.util.Times;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * 活动列表适配器：行类型 = 分组标题 / 活动卡片 / 底部「加载更多」。
+ * mineMode=true 时每个卡片右侧显示「标为已完成 / 撤销」按钮。
+ */
+public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+
+    private static final int TYPE_HEADER = 0;
+    private static final int TYPE_ITEM = 1;
+    private static final int TYPE_FOOTER = 2;
+
+    public static final int FOOTER_MORE = 0;
+    public static final int FOOTER_LOADING = 1;
+    public static final int FOOTER_DONE = 2;
+
+    public interface Listener {
+        void onItemClick(Activity activity);
+
+        void onActionClick(Activity activity);
+
+        void onLoadMore();
+    }
+
+    private final List<Object> rows = new ArrayList<>();
+    private final Listener listener;
+    private final boolean mineMode;
+    private final Set<String> completedIds = new HashSet<>();
+    private int footerState = FOOTER_MORE;
+
+    public ActivityAdapter(Listener listener, boolean mineMode) {
+        this.listener = listener;
+        this.mineMode = mineMode;
+    }
+
+    /** data 里 String 是分组标题，Activity 是条目。 */
+    public void submit(List<Object> data) {
+        rows.clear();
+        rows.addAll(data);
+        notifyDataSetChanged();
+    }
+
+    public void setCompletedIds(Set<String> ids) {
+        completedIds.clear();
+        if (ids != null) {
+            completedIds.addAll(ids);
+        }
+    }
+
+    public void setFooterState(int state) {
+        if (mineMode) {
+            return;
+        }
+        footerState = state;
+        notifyItemChanged(rows.size());
+    }
+
+    @Override
+    public int getItemCount() {
+        return rows.size() + (mineMode ? 0 : 1);
+    }
+
+    @Override
+    public int getItemViewType(int position) {
+        if (!mineMode && position == rows.size()) {
+            return TYPE_FOOTER;
+        }
+        return rows.get(position) instanceof String ? TYPE_HEADER : TYPE_ITEM;
+    }
+
+    @NonNull
+    @Override
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+        switch (viewType) {
+            case TYPE_HEADER:
+                return new HeaderVH(inflater.inflate(R.layout.item_header, parent, false));
+            case TYPE_FOOTER:
+                return new FooterVH(inflater.inflate(R.layout.item_footer, parent, false));
+            default:
+                return new ItemVH(inflater.inflate(R.layout.item_activity, parent, false));
+        }
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+        if (holder instanceof HeaderVH) {
+            ((HeaderVH) holder).text.setText((String) rows.get(position));
+        } else if (holder instanceof FooterVH) {
+            FooterVH footer = (FooterVH) holder;
+            switch (footerState) {
+                case FOOTER_LOADING:
+                    footer.text.setText(R.string.loading);
+                    footer.itemView.setOnClickListener(null);
+                    break;
+                case FOOTER_DONE:
+                    footer.text.setText(R.string.no_more);
+                    footer.itemView.setOnClickListener(null);
+                    break;
+                default:
+                    footer.text.setText(R.string.load_more);
+                    footer.itemView.setOnClickListener(v -> listener.onLoadMore());
+            }
+        } else {
+            ((ItemVH) holder).bind((Activity) rows.get(position));
+        }
+    }
+
+    private class ItemVH extends RecyclerView.ViewHolder {
+        final TextView name;
+        final TextView chip;
+        final TextView sub1;
+        final TextView sub2;
+        final TextView sub3;
+        final Button action;
+
+        ItemVH(View itemView) {
+            super(itemView);
+            name = itemView.findViewById(R.id.item_name);
+            chip = itemView.findViewById(R.id.item_chip);
+            sub1 = itemView.findViewById(R.id.item_sub1);
+            sub2 = itemView.findViewById(R.id.item_sub2);
+            sub3 = itemView.findViewById(R.id.item_sub3);
+            action = itemView.findViewById(R.id.item_action);
+        }
+
+        void bind(Activity a) {
+            name.setText(a.name);
+            chip.setText(a.stateLabel());
+            GradientDrawable bg = (GradientDrawable) chip.getBackground();
+            bg.setColor(ContextCompat.getColor(itemView.getContext(), a.stateColorRes()));
+
+            sub1.setText(joinNonEmpty(" · ", a.organizer, a.category, a.level));
+            sub1.setVisibility(sub1.getText().length() == 0 ? View.GONE : View.VISIBLE);
+            sub2.setText("报名：" + Times.range(a.signStart, a.signEnd));
+            sub3.setText(quotaLine(a));
+            sub3.setVisibility(sub3.getText().length() == 0 ? View.GONE : View.VISIBLE);
+
+            if (mineMode) {
+                boolean done = completedIds.contains(a.aid);
+                action.setVisibility(View.VISIBLE);
+                action.setText(done ? R.string.undo_completed : R.string.mark_completed);
+                action.setOnClickListener(v -> listener.onActionClick(a));
+            } else {
+                action.setVisibility(View.GONE);
+                action.setOnClickListener(null);
+            }
+            itemView.setOnClickListener(v -> listener.onItemClick(a));
+        }
+    }
+
+    private static String quotaLine(Activity a) {
+        StringBuilder sb = new StringBuilder();
+        if (a.joined > 0) {
+            sb.append("已报 ").append(a.joined).append(" 人");
+        }
+        if (a.capacity > 0) {
+            appendSep(sb).append("容量 ").append(a.capacity).append(" 人");
+        } else if (a.quota == -1) {
+            appendSep(sb).append("名额不限");
+        }
+        if (a.quota >= 0) {
+            appendSep(sb).append("剩余 ").append(a.quota).append(" 个");
+        }
+        return sb.toString();
+    }
+
+    private static StringBuilder appendSep(StringBuilder sb) {
+        if (sb.length() > 0) {
+            sb.append(" · ");
+        }
+        return sb;
+    }
+
+    private static String joinNonEmpty(String sep, String... parts) {
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p != null && !p.isEmpty()) {
+                if (sb.length() > 0) {
+                    sb.append(sep);
+                }
+                sb.append(p);
+            }
+        }
+        return sb.toString();
+    }
+
+    static class HeaderVH extends RecyclerView.ViewHolder {
+        final TextView text;
+
+        HeaderVH(View itemView) {
+            super(itemView);
+            text = itemView.findViewById(R.id.header_text);
+        }
+    }
+
+    static class FooterVH extends RecyclerView.ViewHolder {
+        final TextView text;
+
+        FooterVH(View itemView) {
+            super(itemView);
+            text = itemView.findViewById(R.id.footer_text);
+        }
+    }
+}

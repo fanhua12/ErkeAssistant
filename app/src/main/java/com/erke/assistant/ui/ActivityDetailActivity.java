@@ -1,0 +1,422 @@
+package com.erke.assistant.ui;
+
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.text.Html;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+
+import com.erke.assistant.R;
+import com.erke.assistant.db.DbHelper;
+import com.erke.assistant.model.Activity;
+import com.erke.assistant.model.ActivityNormalizer;
+import com.erke.assistant.net.Api;
+import com.erke.assistant.net.ApiException;
+import com.erke.assistant.net.DmClient;
+import com.erke.assistant.reminder.ReminderScheduler;
+import com.erke.assistant.util.Async;
+import com.erke.assistant.util.Times;
+import com.google.android.material.appbar.MaterialToolbar;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.Locale;
+
+/**
+ * 活动详情：字段与官方 App 对齐，全部字段按候选名容错提取；
+ * 取不到的字段不显示，另有「原始数据」展示接口完整 JSON，保证信息不丢。
+ * 支持：设置报名提醒（一次性）、立即报名、取消报名。
+ */
+public class ActivityDetailActivity extends AppCompatActivity {
+
+    public static final String EXTRA_ACTIVITY_ID = "activity_id";
+    public static final String EXTRA_ACTIVITY_NAME = "activity_name";
+    public static final String EXTRA_AUTO_SIGNUP = "auto_signup";
+
+    private static final int[] LEAD_OPTIONS = {1, 3, 5, 10, 15, 30};
+
+    private String activityId;
+    private boolean autoSignup;
+    private boolean autoSignupConsumed = false;
+
+    private Activity activity;
+    private JSONObject signupInfo;
+    private DbHelper db;
+
+    private TextView titleView;
+    private TextView chipView;
+    private LinearLayout rowsContainer;
+    private TextView descTitle;
+    private TextView descView;
+    private Button rawToggle;
+    private TextView rawView;
+    private Button remindButton;
+    private Button signupButton;
+    private Button cancelSignupButton;
+
+    public static void open(Context context, String activityId, String name) {
+        Intent i = new Intent(context, ActivityDetailActivity.class);
+        i.putExtra(EXTRA_ACTIVITY_ID, activityId);
+        i.putExtra(EXTRA_ACTIVITY_NAME, name);
+        context.startActivity(i);
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_detail);
+        activityId = getIntent().getStringExtra(EXTRA_ACTIVITY_ID);
+        String name = getIntent().getStringExtra(EXTRA_ACTIVITY_NAME);
+        autoSignup = getIntent().getBooleanExtra(EXTRA_AUTO_SIGNUP, false);
+        db = DbHelper.get(this);
+
+        MaterialToolbar toolbar = findViewById(R.id.detail_toolbar);
+        toolbar.setTitle(name != null && !name.isEmpty() ? name
+                : getString(R.string.detail_title));
+        toolbar.setNavigationOnClickListener(v -> finish());
+
+        titleView = findViewById(R.id.detail_title);
+        chipView = findViewById(R.id.detail_chip);
+        rowsContainer = findViewById(R.id.detail_rows);
+        descTitle = findViewById(R.id.detail_desc_title);
+        descView = findViewById(R.id.detail_desc);
+        rawToggle = findViewById(R.id.btn_raw);
+        rawView = findViewById(R.id.detail_raw);
+        remindButton = findViewById(R.id.btn_remind);
+        signupButton = findViewById(R.id.btn_signup);
+        cancelSignupButton = findViewById(R.id.btn_cancel_signup);
+
+        rawToggle.setOnClickListener(v -> {
+            boolean show = rawView.getVisibility() != View.VISIBLE;
+            rawView.setVisibility(show ? View.VISIBLE : View.GONE);
+            rawToggle.setText(show ? R.string.detail_raw_hide
+                    : R.string.detail_raw_show);
+        });
+
+        // 先展示本地缓存（秒开），再联网拉最新数据
+        String cached = db.cachedActivity(activityId);
+        if (cached != null) {
+            try {
+                render(ActivityNormalizer.normalize(new JSONObject(cached)));
+            } catch (Exception ignored) {
+                // 缓存损坏就等网络数据
+            }
+        }
+        loadDetail();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 从系统设置（精确闹钟权限）返回后刷新按钮状态
+        if (activity != null) {
+            updateButtons();
+        }
+    }
+
+    private void loadDetail() {
+        DmClient client = Api.get(this).client();
+        Async.call(() -> client.detail(activityId), (data, error) -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            if (error != null) {
+                if (error instanceof ApiException
+                        && ((ApiException) error).isAuthExpired()) {
+                    handleSessionExpired();
+                    return;
+                }
+                if (activity == null) {
+                    Toast.makeText(this, "详情加载失败：" + error.getMessage(),
+                            Toast.LENGTH_LONG).show();
+                }
+                return;
+            }
+            db.cacheActivity(activityId, data.toString());
+            render(ActivityNormalizer.normalize(data));
+            loadSignupInfo();
+        });
+    }
+
+    private void loadSignupInfo() {
+        DmClient client = Api.get(this).client();
+        Async.call(() -> client.signupInfo(activityId), (info, error) -> {
+            if (isFinishing() || isDestroyed() || error != null) {
+                return;
+            }
+            signupInfo = info;
+            maybeAutoSignup();
+        });
+    }
+
+    private void render(Activity a) {
+        activity = a;
+        titleView.setText(a.name);
+        chipView.setText(a.stateLabel());
+        ((GradientDrawable) chipView.getBackground()).setColor(
+                ContextCompat.getColor(this, a.stateColorRes()));
+
+        rowsContainer.removeAllViews();
+        addRow(getString(R.string.label_state), a.stateLabel());
+        addRow(getString(R.string.label_category), a.category);
+        addRow(getString(R.string.label_level), a.level);
+        addRow(getString(R.string.label_organizer), a.organizer);
+        addRow(getString(R.string.label_place), a.place);
+        addRow(getString(R.string.label_credit), a.credit);
+        addRow(getString(R.string.label_sign_time), Times.fmtFull(a.signStart)
+                + " ~ " + Times.fmtFull(a.signEnd));
+        addRow(getString(R.string.label_act_time), Times.fmtFull(a.actStart)
+                + " ~ " + Times.fmtFull(a.actEnd));
+        addRow(getString(R.string.label_quota), quotaLine(a));
+        addRow(getString(R.string.label_jointip), a.joinTip);
+        addRow(getString(R.string.label_share), a.shareUrl);
+
+        // 活动简介：字段名不统一，多候选提取，可能带 HTML
+        String desc = "";
+        try {
+            desc = ActivityNormalizer.pick(new JSONObject(a.rawJson),
+                    "activityDesc", "activityIntroduction", "introduction",
+                    "description", "activityContent", "content", "desc", "detail");
+        } catch (Exception ignored) {
+        }
+        boolean hasDesc = !desc.isEmpty();
+        descTitle.setVisibility(hasDesc ? View.VISIBLE : View.GONE);
+        descView.setVisibility(hasDesc ? View.VISIBLE : View.GONE);
+        if (hasDesc) {
+            descView.setText(Html.fromHtml(desc, Html.FROM_HTML_MODE_COMPACT));
+        }
+
+        try {
+            rawView.setText(new JSONObject(a.rawJson).toString(2));
+        } catch (Exception e) {
+            rawView.setText(a.rawJson);
+        }
+
+        updateButtons();
+        maybeAutoSignup();
+    }
+
+    private void updateButtons() {
+        if (activity == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+
+        boolean remindable = activity.signStart > now && !activity.joinedByMe;
+        remindButton.setVisibility(remindable ? View.VISIBLE : View.GONE);
+        if (remindable) {
+            boolean has = db.hasReminder(activityId);
+            remindButton.setText(has ? R.string.btn_cancel_remind : R.string.btn_remind);
+            remindButton.setOnClickListener(v -> {
+                if (db.hasReminder(activityId)) {
+                    cancelReminder();
+                } else {
+                    pickLeadTime();
+                }
+            });
+        }
+
+        boolean canSignup = Activity.STATE_OPEN.equals(activity.state)
+                && !activity.joinedByMe;
+        signupButton.setVisibility(canSignup ? View.VISIBLE : View.GONE);
+        signupButton.setOnClickListener(v -> confirmSignup());
+
+        boolean canCancel = activity.joinedByMe && activity.canCancel;
+        cancelSignupButton.setVisibility(canCancel ? View.VISIBLE : View.GONE);
+        cancelSignupButton.setOnClickListener(v -> confirmCancelSignup());
+    }
+
+    // ---------------- 提醒 ----------------
+
+    private void pickLeadTime() {
+        String[] items = new String[LEAD_OPTIONS.length];
+        for (int i = 0; i < LEAD_OPTIONS.length; i++) {
+            items[i] = "提前 " + LEAD_OPTIONS[i] + " 分钟";
+        }
+        final int[] choice = {2}; // 默认提前 5 分钟
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.reminder_dialog_title)
+                .setSingleChoiceItems(items, choice[0], (d, which) -> choice[0] = which)
+                .setPositiveButton(android.R.string.ok, (d, w) ->
+                        setReminder(LEAD_OPTIONS[choice[0]]))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void setReminder(int leadMinutes) {
+        if (!ReminderScheduler.canScheduleExact(this)) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.btn_remind)
+                    .setMessage(R.string.reminder_need_permission)
+                    .setPositiveButton(R.string.btn_go_settings, (d, w) ->
+                            startActivity(new Intent(
+                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    Uri.parse("package:" + getPackageName()))))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
+        String err = ReminderScheduler.schedule(this, activityId, activity.name,
+                activity.signStart, leadMinutes);
+        if (err == null) {
+            Toast.makeText(this, String.format(Locale.CHINA,
+                    getString(R.string.reminder_set), leadMinutes),
+                    Toast.LENGTH_LONG).show();
+            updateButtons();
+        } else {
+            Toast.makeText(this, err, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void cancelReminder() {
+        ReminderScheduler.cancel(this, activityId);
+        Toast.makeText(this, R.string.reminder_cancelled, Toast.LENGTH_SHORT).show();
+        updateButtons();
+    }
+
+    // ---------------- 报名 / 取消报名 ----------------
+
+    private void confirmSignup() {
+        if (needsForm()) {
+            new AlertDialog.Builder(this)
+                    .setMessage(R.string.signup_need_form)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.confirm_signup_title)
+                .setMessage(getString(R.string.confirm_signup_message)
+                        + "\n" + activity.name)
+                .setPositiveButton(R.string.btn_signup, (d, w) -> doSignup())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** 报名需要填额外表单或验证码时，客户端无法代填，引导去官方 App。 */
+    private boolean needsForm() {
+        if (signupInfo == null) {
+            return false;
+        }
+        JSONArray fields = signupInfo.optJSONArray("formFieldList");
+        if (fields == null) {
+            fields = signupInfo.optJSONArray("fieldList");
+        }
+        if (fields != null && fields.length() > 0) {
+            return true;
+        }
+        String captcha = ActivityNormalizer.pick(signupInfo,
+                "needCaptcha", "captcha", "verifyCode");
+        return "true".equalsIgnoreCase(captcha) || "1".equals(captcha);
+    }
+
+    private void doSignup() {
+        signupButton.setEnabled(false);
+        DmClient client = Api.get(this).client();
+        Async.call(() -> client.submit(activityId, "[]", ""), (data, error) -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            signupButton.setEnabled(true);
+            if (error != null) {
+                Toast.makeText(this, "报名失败：" + error.getMessage(),
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+            Toast.makeText(this, R.string.signup_success, Toast.LENGTH_LONG).show();
+            loadDetail();
+        });
+    }
+
+    private void confirmCancelSignup() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.confirm_cancel_title)
+                .setMessage(R.string.confirm_cancel_message)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    DmClient client = Api.get(this).client();
+                    String signUpId = activity.signUpId;
+                    Async.call(() -> client.cancel(signUpId), (data, error) -> {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        if (error != null) {
+                            Toast.makeText(this, "取消失败：" + error.getMessage(),
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        Toast.makeText(this, R.string.cancel_signup_success,
+                                Toast.LENGTH_SHORT).show();
+                        loadDetail();
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** 通知「立即报名」进来时：数据就绪后自动弹报名确认框（仍需手动确认）。 */
+    private void maybeAutoSignup() {
+        if (!autoSignup || autoSignupConsumed || activity == null) {
+            return;
+        }
+        if (Activity.STATE_OPEN.equals(activity.state) && !activity.joinedByMe) {
+            autoSignupConsumed = true;
+            confirmSignup();
+        }
+    }
+
+    // ---------------- 工具 ----------------
+
+    private void addRow(String label, String value) {
+        if (value == null || value.trim().isEmpty() || "—".equals(value.trim())) {
+            return;
+        }
+        View row = getLayoutInflater().inflate(R.layout.detail_row, rowsContainer, false);
+        ((TextView) row.findViewById(R.id.detail_label)).setText(label);
+        ((TextView) row.findViewById(R.id.detail_value)).setText(value.trim());
+        rowsContainer.addView(row);
+    }
+
+    private static String quotaLine(Activity a) {
+        StringBuilder sb = new StringBuilder();
+        if (a.joined > 0) {
+            sb.append("已报名 ").append(a.joined).append(" 人");
+        }
+        if (a.capacity > 0) {
+            appendSep(sb).append("容量 ").append(a.capacity).append(" 人");
+        } else if (a.quota == -1) {
+            appendSep(sb).append("名额不限");
+        }
+        if (a.quota >= 0) {
+            appendSep(sb).append("剩余 ").append(a.quota).append(" 个");
+        }
+        return sb.length() == 0 ? "" : sb.toString();
+    }
+
+    private static StringBuilder appendSep(StringBuilder sb) {
+        if (sb.length() > 0) {
+            sb.append(" · ");
+        }
+        return sb;
+    }
+
+    private void handleSessionExpired() {
+        Api.get(this).logout();
+        Toast.makeText(this, R.string.session_expired, Toast.LENGTH_LONG).show();
+        Intent i = new Intent(this, LoginActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(i);
+        finish();
+    }
+}
