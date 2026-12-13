@@ -296,6 +296,8 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
                     break;
                 case Activity.STATE_OPEN:
                 case Activity.STATE_FULL:
+                case Activity.STATE_RUNNING:
+                    // 报名中和活动进行中的都算「进行中」一组
                     open.add(a);
                     break;
                 default:

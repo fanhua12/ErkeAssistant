@@ -62,7 +62,7 @@ public class Activity {
             case STATE_SOON:    return "未开始报名";
             case STATE_OPEN:    return "报名中";
             case STATE_FULL:    return "已满员";
-            case STATE_RUNNING: return "进行中";
+            case STATE_RUNNING: return "活动中";
             case STATE_ENDED:   return "已结束";
             default:            return statusText.isEmpty() ? "已结束" : statusText;
         }

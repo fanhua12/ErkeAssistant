@@ -84,12 +84,15 @@ public final class ActivityNormalizer {
                 // 状态码不认识：先用官方文案推断，再用时间推断
                 if (act.statusText.contains("未开始")) {
                     act.state = Activity.STATE_SOON;
-                } else if (act.statusText.contains("报名")) {
+                } else if (act.statusText.contains("报名")
+                        && !act.statusText.contains("结束")) {
                     act.state = Activity.STATE_OPEN;
                 } else if (act.statusText.contains("进行")) {
                     act.state = Activity.STATE_RUNNING;
                 } else if (act.statusText.contains("结束")) {
-                    act.state = Activity.STATE_ENDED;
+                    // 「报名已结束」不代表活动结束：按活动时间判断活动中/已结束
+                    act.state = (act.actEnd > 0 && now <= act.actEnd)
+                            ? Activity.STATE_RUNNING : Activity.STATE_ENDED;
                 } else if (act.signStart > 0 && now < act.signStart) {
                     act.state = Activity.STATE_SOON;
                 } else if (act.signEnd > 0 && now > act.signEnd) {
