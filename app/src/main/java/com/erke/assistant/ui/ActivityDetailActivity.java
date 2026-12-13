@@ -173,10 +173,10 @@ public class ActivityDetailActivity extends AppCompatActivity {
         addRow(getString(R.string.label_organizer), a.organizer);
         addRow(getString(R.string.label_place), a.place);
         addRow(getString(R.string.label_credit), a.credit);
-        addRow(getString(R.string.label_sign_time), Times.fmtFull(a.signStart)
-                + " ~ " + Times.fmtFull(a.signEnd));
-        addRow(getString(R.string.label_act_time), Times.fmtFull(a.actStart)
-                + " ~ " + Times.fmtFull(a.actEnd));
+        addRow(getString(R.string.label_sign_time),
+                Times.rangeFull(a.signStart, a.signEnd));
+        addRow(getString(R.string.label_act_time),
+                Times.rangeFull(a.actStart, a.actEnd));
         addRow(getString(R.string.label_quota), quotaLine(a));
         addRow(getString(R.string.label_jointip), a.joinTip);
         addRow(getString(R.string.label_share), a.shareUrl);

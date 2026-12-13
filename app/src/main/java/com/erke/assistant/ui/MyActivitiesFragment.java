@@ -9,6 +9,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -235,6 +236,33 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
         }
         adapter.setCompletedIds(completedIds);
         render();
+    }
+
+    @Override
+    public void onCancelClick(Activity activity) {
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.confirm_cancel_title)
+                .setMessage(R.string.confirm_cancel_message)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    DmClient client = Api.get(requireContext()).client();
+                    String signUpId = activity.signUpId;
+                    Async.call(() -> client.cancel(signUpId), (data, error) -> {
+                        if (!isAdded()) {
+                            return;
+                        }
+                        if (error != null) {
+                            Toast.makeText(requireContext(),
+                                    "取消失败：" + error.getMessage(),
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        Toast.makeText(requireContext(),
+                                R.string.cancel_signup_success, Toast.LENGTH_SHORT).show();
+                        load();
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     @Override

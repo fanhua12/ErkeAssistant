@@ -39,6 +39,9 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
         void onActionClick(Activity activity);
 
+        /** 我的活动-已报名：取消报名（服务器操作）。 */
+        void onCancelClick(Activity activity);
+
         void onLoadMore();
     }
 
@@ -144,6 +147,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         final TextView sub2;
         final TextView sub3;
         final Button action;
+        final Button action2;
 
         ItemVH(View itemView) {
             super(itemView);
@@ -154,6 +158,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             sub2 = itemView.findViewById(R.id.item_sub2);
             sub3 = itemView.findViewById(R.id.item_sub3);
             action = itemView.findViewById(R.id.item_action);
+            action2 = itemView.findViewById(R.id.item_action2);
         }
 
         void bind(Activity a) {
@@ -192,9 +197,18 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                             : R.string.mark_completed);
                     action.setOnClickListener(v -> listener.onActionClick(a));
                 }
+                // 本学年且未结束的活动可以取消报名
+                boolean canCancel = !auto && !a.signUpId.isEmpty()
+                        && !Activity.STATE_ENDED.equals(a.state);
+                action2.setVisibility(canCancel ? View.VISIBLE : View.GONE);
+                action2.setText(R.string.btn_cancel_signup);
+                action2.setOnClickListener(canCancel
+                        ? v -> listener.onCancelClick(a) : null);
             } else {
                 action.setVisibility(View.GONE);
                 action.setOnClickListener(null);
+                action2.setVisibility(View.GONE);
+                action2.setOnClickListener(null);
             }
             itemView.setOnClickListener(v -> listener.onItemClick(a));
         }

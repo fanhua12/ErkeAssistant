@@ -57,7 +57,7 @@ public final class ActivityNormalizer {
         act.signEnd = parseTime(pick(a, "joinenddate", "signupEndTime", "signEndTime",
                 "applyEndTime", "enrollEndTime", "registrationEndTime", "joinEndDate"), true);
         act.actStart = parseTime(pick(a, "startdateDate", "activityStartTime", "startTime",
-                "beginTime", "startDate"));
+                "beginTime", "startDate", "activitytime"));
         act.actEnd = parseTime(pick(a, "enddate", "activityEndTime", "endTime", "finishTime",
                 "endDate", "activityStartTime", "activitytime"), true);
 

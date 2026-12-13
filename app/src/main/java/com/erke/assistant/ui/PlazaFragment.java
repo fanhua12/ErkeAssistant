@@ -213,6 +213,11 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
     }
 
     @Override
+    public void onCancelClick(Activity activity) {
+        // 广场页没有取消报名按钮
+    }
+
+    @Override
     public void onLoadMore() {
         if (!noMore) {
             load(false);
