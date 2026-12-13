@@ -37,8 +37,6 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     public interface Listener {
         void onItemClick(Activity activity);
 
-        void onActionClick(Activity activity);
-
         /** 我的活动-已报名：取消报名（服务器操作）。 */
         void onCancelClick(Activity activity);
 
@@ -48,7 +46,6 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private final List<Object> rows = new ArrayList<>();
     private final Listener listener;
     private final boolean mineMode;
-    private final Set<String> completedIds = new HashSet<>();
     private final Set<String> reminderIds = new HashSet<>();
     private int footerState = FOOTER_MORE;
 
@@ -62,13 +59,6 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         rows.clear();
         rows.addAll(data);
         notifyDataSetChanged();
-    }
-
-    public void setCompletedIds(Set<String> ids) {
-        completedIds.clear();
-        if (ids != null) {
-            completedIds.addAll(ids);
-        }
     }
 
     /** 已设置报名提醒的活动 id，列表上显示小铃铛。 */
@@ -147,7 +137,6 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         final TextView sub1;
         final TextView sub2;
         final TextView sub3;
-        final Button action;
         final Button action2;
 
         ItemVH(View itemView) {
@@ -159,7 +148,6 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             sub1 = itemView.findViewById(R.id.item_sub1);
             sub2 = itemView.findViewById(R.id.item_sub2);
             sub3 = itemView.findViewById(R.id.item_sub3);
-            action = itemView.findViewById(R.id.item_action);
             action2 = itemView.findViewById(R.id.item_action2);
         }
 
@@ -196,28 +184,17 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             sub3.setVisibility(sub3.getText().length() == 0 ? View.GONE : View.VISIBLE);
 
             if (mineMode) {
-                boolean manual = completedIds.contains(a.aid);
-                boolean auto = !manual && a.isPastAcademicYear();
-                if (auto) {
-                    // 往学年自动归类为已完成，不提供撤销
-                    action.setVisibility(View.GONE);
-                    action.setOnClickListener(null);
-                } else {
-                    action.setVisibility(View.VISIBLE);
-                    action.setText(manual ? R.string.undo_completed
-                            : R.string.mark_completed);
-                    action.setOnClickListener(v -> listener.onActionClick(a));
-                }
-                // 本学年且未结束的活动可以取消报名
+                boolean auto = a.isPastAcademicYear();
+                // 已结束（状态已结束或已过活动结束时间）不再提供取消报名
+                boolean timeEnded = a.actEnd > 0
+                        && a.actEnd <= System.currentTimeMillis();
                 boolean canCancel = !auto && !a.signUpId.isEmpty()
-                        && !Activity.STATE_ENDED.equals(a.state);
+                        && !Activity.STATE_ENDED.equals(a.state) && !timeEnded;
                 action2.setVisibility(canCancel ? View.VISIBLE : View.GONE);
                 action2.setText(R.string.btn_cancel_signup);
                 action2.setOnClickListener(canCancel
                         ? v -> listener.onCancelClick(a) : null);
             } else {
-                action.setVisibility(View.GONE);
-                action.setOnClickListener(null);
                 action2.setVisibility(View.GONE);
                 action2.setOnClickListener(null);
             }

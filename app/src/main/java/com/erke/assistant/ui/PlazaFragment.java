@@ -208,11 +208,6 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
     }
 
     @Override
-    public void onActionClick(Activity activity) {
-        // 广场页没有条目按钮
-    }
-
-    @Override
     public void onCancelClick(Activity activity) {
         // 广场页没有取消报名按钮
     }

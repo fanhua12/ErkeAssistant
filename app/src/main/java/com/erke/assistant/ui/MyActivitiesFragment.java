@@ -147,7 +147,6 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
                 scoreBar.setText(getString(R.string.my_score) + r.scoreText);
             }
             completedIds = DbHelper.get(requireContext()).completedIds();
-            adapter.setCompletedIds(completedIds);
             render();
         });
     }
@@ -223,19 +222,13 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
     }
 
     @Override
-    public void onActionClick(Activity activity) {
-        DbHelper db = DbHelper.get(requireContext());
-        if (completedIds.contains(activity.aid)) {
-            db.unmarkCompleted(activity.aid);
-            completedIds.remove(activity.aid);
-            Toast.makeText(requireContext(), R.string.undo_tip, Toast.LENGTH_SHORT).show();
-        } else {
-            db.markCompleted(activity.aid, activity.name);
-            completedIds.add(activity.aid);
-            Toast.makeText(requireContext(), R.string.mark_tip, Toast.LENGTH_SHORT).show();
+    public void onResume() {
+        super.onResume();
+        // 从详情页标记/撤销完成后回来，刷新两栏分组
+        if (adapter != null && isAdded()) {
+            completedIds = DbHelper.get(requireContext()).completedIds();
+            render();
         }
-        adapter.setCompletedIds(completedIds);
-        render();
     }
 
     @Override

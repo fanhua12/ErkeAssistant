@@ -144,6 +144,14 @@ public class DbHelper extends SQLiteOpenHelper {
                 new String[]{activityId});
     }
 
+    public boolean isCompleted(String activityId) {
+        try (Cursor c = getReadableDatabase().query("completed_marks",
+                new String[]{"activity_id"}, "activity_id=?",
+                new String[]{activityId}, null, null, null)) {
+            return c != null && c.moveToFirst();
+        }
+    }
+
     public Set<String> completedIds() {
         Set<String> ids = new HashSet<>();
         try (Cursor c = getReadableDatabase().query("completed_marks",

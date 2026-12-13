@@ -72,6 +72,7 @@ public class ActivityDetailActivity extends AppCompatActivity {
     private Button remindButton;
     private Button signupButton;
     private Button cancelSignupButton;
+    private Button markButton;
 
     public static void open(Context context, String activityId, String name) {
         Intent i = new Intent(context, ActivityDetailActivity.class);
@@ -102,6 +103,7 @@ public class ActivityDetailActivity extends AppCompatActivity {
         remindButton = findViewById(R.id.btn_remind);
         signupButton = findViewById(R.id.btn_signup);
         cancelSignupButton = findViewById(R.id.btn_cancel_signup);
+        markButton = findViewById(R.id.btn_mark);
 
         // 先展示本地缓存（秒开），再联网拉最新数据
         String cached = db.cachedActivity(activityId);
@@ -228,6 +230,25 @@ public class ActivityDetailActivity extends AppCompatActivity {
         boolean canCancel = activity.joinedByMe && activity.canCancel;
         cancelSignupButton.setVisibility(canCancel ? View.VISIBLE : View.GONE);
         cancelSignupButton.setOnClickListener(v -> confirmCancelSignup());
+
+        // 标为已完成 / 撤销：只对本机已报名的活动提供，纯本地标记
+        boolean markable = activity.joinedByMe;
+        markButton.setVisibility(markable ? View.VISIBLE : View.GONE);
+        if (markable) {
+            boolean done = db.isCompleted(activityId);
+            markButton.setText(done ? R.string.undo_completed
+                    : R.string.mark_completed);
+            markButton.setOnClickListener(v -> {
+                if (db.isCompleted(activityId)) {
+                    db.unmarkCompleted(activityId);
+                    Toast.makeText(this, R.string.undo_tip, Toast.LENGTH_SHORT).show();
+                } else {
+                    db.markCompleted(activityId, activity.name);
+                    Toast.makeText(this, R.string.mark_tip, Toast.LENGTH_SHORT).show();
+                }
+                updateButtons();
+            });
+        }
     }
 
     // ---------------- 提醒 ----------------
