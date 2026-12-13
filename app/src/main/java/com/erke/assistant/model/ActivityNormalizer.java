@@ -107,6 +107,19 @@ public final class ActivityNormalizer {
         if (Activity.STATE_OPEN.equals(act.state) && act.quota == 0) {
             act.state = Activity.STATE_FULL;
         }
+        // 服务器状态码/文案有滞后（我的活动列表尤其明显）：
+        // 报名截止已过、或官方文案明说「报名已结束」时，按活动时间改判
+        boolean signupClosed = (act.signEnd > 0 && now > act.signEnd)
+                || (act.statusText.contains("报名")
+                        && act.statusText.contains("结束"));
+        if (signupClosed
+                && (Activity.STATE_OPEN.equals(act.state)
+                || Activity.STATE_FULL.equals(act.state)
+                || Activity.STATE_ENDED.equals(act.state)
+                || Activity.STATE_UNKNOWN.equals(act.state))) {
+            act.state = (act.actEnd > 0 && now <= act.actEnd)
+                    ? Activity.STATE_RUNNING : Activity.STATE_ENDED;
+        }
 
         act.category = pick(a, "catalog2name", "categoryName", "sourceTypeName", "typeName",
                 "activityTypeName", "classifyName");
