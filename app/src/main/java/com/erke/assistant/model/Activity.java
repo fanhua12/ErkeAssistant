@@ -1,5 +1,7 @@
 package com.erke.assistant.model;
 
+import com.erke.assistant.R;
+
 /** 归一化后的活动。字段名各接口不统一，由 {@link ActivityNormalizer} 容错提取。 */
 public class Activity {
 
@@ -61,5 +63,16 @@ public class Activity {
             return "不限";
         }
         return String.valueOf(quota);
+    }
+
+    /** 状态标签对应的颜色资源。 */
+    public int stateColorRes() {
+        switch (state) {
+            case STATE_SOON:    return R.color.state_soon;
+            case STATE_OPEN:    return R.color.state_open;
+            case STATE_FULL:    return R.color.state_full;
+            case STATE_RUNNING: return R.color.state_running;
+            default:            return R.color.state_ended;
+        }
     }
 }
