@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#2B6CB0</color>
+    <color name="primary_dark">#234E82</color>
+    <color name="accent">#3182CE</color>
+    <color name="bg">#F5F7FA</color>
+    <color name="card">#FFFFFF</color>
+    <color name="text_main">#1A202C</color>
+    <color name="text_sub">#718096</color>
+    <color name="state_soon">#B7791F</color>
+    <color name="state_open">#2F855A</color>
+    <color name="state_full">#C53030</color>
+    <color name="state_running">#2B6CB0</color>
+    <color name="state_ended">#A0AEC0</color>
+</resources>

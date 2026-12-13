@@ -1,0 +1,235 @@
+package com.erke.assistant.model;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * 活动归一化：各接口返回字段名不统一，用多候选名容错提取。
+ * 状态码映射：1/2 未开始报名，3 报名中，4 进行中，5/6/7 已结束。
+ */
+public final class ActivityNormalizer {
+
+    private ActivityNormalizer() {
+    }
+
+    public static Activity normalize(JSONObject a) {
+        Activity act = new Activity();
+        act.rawJson = a.toString();
+
+        act.aid = pick(a, "activityId", "id", "activityid", "actId");
+        act.name = nonEmpty(pick(a, "activityName", "name", "title", "actName"), "(无标题)");
+
+        String joinedRaw = pick(a, "joinNum", "joinUserNum", "enrollNum", "signupNum",
+                "joinCount", "alreadyJoinNum");
+        boolean joinedKnown = !joinedRaw.isEmpty();
+        act.joined = toInt(joinedRaw, 0);
+
+        String capRaw = pick(a, "joinmaxnum", "activityMaxNum", "maxNum", "quota",
+                "joinMaxNum", "limitNum", "personNum");
+        if (capRaw.isEmpty()) {
+            act.capacity = -1;
+            act.quota = -2;
+        } else if ("不限".equals(capRaw.trim())) {
+            act.capacity = -1;
+            act.quota = -1;
+        } else {
+            act.capacity = toInt(capRaw, -1);
+            if (!joinedKnown) {
+                act.quota = -2;
+            } else {
+                act.quota = act.capacity > 0 ? Math.max(act.capacity - act.joined, 0) : -1;
+            }
+        }
+
+        act.statusRaw = toInt(pick(a, "status", "activityStatus", "state", "statusCode"), -1);
+        act.signStart = parseTime(pick(a, "joinstartdate", "signupStartTime", "signStartTime",
+                "applyStartTime", "enrollStartTime", "registrationStartTime", "joinStartDate"));
+        act.signEnd = parseTime(pick(a, "joinenddate", "signupEndTime", "signEndTime",
+                "applyEndTime", "enrollEndTime", "registrationEndTime", "joinEndDate"));
+        act.actStart = parseTime(pick(a, "startdateDate", "activityStartTime", "startTime",
+                "beginTime", "startDate"));
+        act.actEnd = parseTime(pick(a, "enddate", "activityEndTime", "endTime", "finishTime",
+                "endDate"));
+
+        long now = System.currentTimeMillis();
+        switch (act.statusRaw) {
+            case 1:
+            case 2:
+                act.state = Activity.STATE_SOON;
+                break;
+            case 3:
+                act.state = Activity.STATE_OPEN;
+                break;
+            case 4:
+                act.state = Activity.STATE_RUNNING;
+                break;
+            case 5:
+            case 6:
+            case 7:
+                act.state = Activity.STATE_ENDED;
+                break;
+            default:
+                if (act.signStart > 0 && now < act.signStart) {
+                    act.state = Activity.STATE_SOON;
+                } else if (act.signEnd > 0 && now > act.signEnd) {
+                    act.state = (act.actEnd > 0 && now < act.actEnd)
+                            ? Activity.STATE_RUNNING : Activity.STATE_ENDED;
+                } else if (act.signStart > 0 && act.signEnd > 0) {
+                    act.state = Activity.STATE_OPEN;
+                } else {
+                    act.state = Activity.STATE_UNKNOWN;
+                }
+        }
+        if (Activity.STATE_OPEN.equals(act.state) && act.quota == 0) {
+            act.state = Activity.STATE_FULL;
+        }
+
+        act.category = pick(a, "catalog2name", "categoryName", "sourceTypeName", "typeName",
+                "activityTypeName", "classifyName");
+        act.level = pick(a, "level", "activityLevel", "levelName");
+        act.organizer = pick(a, "schoolname", "createUnitName", "organizer", "unitName",
+                "publishUnitName", "departmentName");
+        act.place = pick(a, "address", "place", "location", "venue");
+        act.credit = pick(a, "credit", "score", "creditScore", "integral");
+        act.joinTip = pick(a, "joinTip", "signUpTip", "tip");
+
+        act.canJoin = "true".equalsIgnoreCase(pick(a, "canJoin"));
+        act.canCancel = "true".equalsIgnoreCase(pick(a, "cancel", "joinCanCancel"));
+        act.signUpId = pick(a, "signUpId", "signupId");
+        // 详情接口在没报名时也会返回 injoin=true，不能信；只看 signUpId
+        act.joinedByMe = !act.signUpId.isEmpty() && !"0".equals(act.signUpId)
+                && !"null".equalsIgnoreCase(act.signUpId);
+
+        String shareCode = pick(a, "shareCode", "share");
+        if (!shareCode.isEmpty()) {
+            act.shareUrl = "https://apph5.5idream.net/share/activity?share=" + shareCode;
+        }
+        return act;
+    }
+
+    /** 在任意嵌套响应里找「看起来像活动数组」的 list。 */
+    public static JSONArray findList(Object obj, int depth) {
+        if (depth > 4 || obj == null) {
+            return null;
+        }
+        if (obj instanceof JSONArray) {
+            JSONArray arr = (JSONArray) obj;
+            if (arr.length() > 0 && arr.opt(0) instanceof JSONObject) {
+                JSONObject first = arr.optJSONObject(0);
+                if (first != null && (first.has("activityName") || first.has("activityId")
+                        || first.has("name") || first.has("title") || first.has("id"))) {
+                    return arr;
+                }
+            }
+            return null;
+        }
+        if (obj instanceof JSONObject) {
+            JSONObject o = (JSONObject) obj;
+            String[] containers = {"list", "records", "rows", "content", "data",
+                    "activities", "items"};
+            for (String key : containers) {
+                Object v = o.opt(key);
+                if (v instanceof JSONArray) {
+                    JSONArray found = findList(v, depth + 1);
+                    if (found != null) {
+                        return found;
+                    }
+                }
+            }
+            Iterator<String> keys = o.keys();
+            while (keys.hasNext()) {
+                Object v = o.opt(keys.next());
+                if (v instanceof JSONObject || v instanceof JSONArray) {
+                    JSONArray found = findList(v, depth + 1);
+                    if (found != null) {
+                        return found;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    public static List<Activity> normalizeList(JSONArray arr) {
+        List<Activity> out = new ArrayList<>();
+        if (arr == null) {
+            return out;
+        }
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject item = arr.optJSONObject(i);
+            if (item != null) {
+                out.add(normalize(item));
+            }
+        }
+        return out;
+    }
+
+    /** 按候选名取第一个非空值（大小写不敏感）。 */
+    public static String pick(JSONObject obj, String... names) {
+        if (obj == null) {
+            return "";
+        }
+        for (String name : names) {
+            Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                if (key.equalsIgnoreCase(name)) {
+                    Object v = obj.opt(key);
+                    if (v != null && !JSONObject.NULL.equals(v)) {
+                        String s = String.valueOf(v).trim();
+                        if (!s.isEmpty() && !"null".equalsIgnoreCase(s)) {
+                            return s;
+                        }
+                    }
+                }
+            }
+        }
+        return "";
+    }
+
+    private static String nonEmpty(String s, String fallback) {
+        return s.isEmpty() ? fallback : s;
+    }
+
+    private static int toInt(String v, int defaultValue) {
+        if (v.isEmpty() || "不限".equals(v) || "null".equalsIgnoreCase(v)) {
+            return defaultValue;
+        }
+        try {
+            return (int) Double.parseDouble(v);
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
+    }
+
+    /** 时间戳可能是 13 位毫秒 / 10 位秒 / 日期字符串。 */
+    private static long parseTime(String v) {
+        if (v.isEmpty() || "0".equals(v)) {
+            return 0;
+        }
+        if (v.matches("\\d{13}")) {
+            return Long.parseLong(v);
+        }
+        if (v.matches("\\d{10}")) {
+            return Long.parseLong(v) * 1000L;
+        }
+        try {
+            String pattern = v.length() >= 16 ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd";
+            String text = v.replace("T", " ");
+            if (text.length() > pattern.length()) {
+                text = text.substring(0, pattern.length());
+            }
+            Date date = new SimpleDateFormat(pattern, Locale.ROOT).parse(text);
+            return date != null ? date.getTime() : 0;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+}

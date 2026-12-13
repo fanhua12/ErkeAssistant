@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">二课助手</string>
+    <string name="tab_plaza">活动广场</string>
+    <string name="tab_mine">我的活动</string>
+    <string name="login_title">登录到梦空间账号</string>
+    <string name="hint_account">手机号 / 账号</string>
+    <string name="hint_password">密码</string>
+    <string name="btn_login">登 录</string>
+    <string name="btn_remind">提醒我报名</string>
+    <string name="btn_reminded">已设提醒</string>
+    <string name="btn_signup">立即报名</string>
+    <string name="btn_cancel_remind">取消提醒</string>
+    <string name="state_soon">未开始报名</string>
+    <string name="state_open">报名中</string>
+    <string name="state_full">已满员</string>
+    <string name="state_running">进行中</string>
+    <string name="state_ended">已结束</string>
+    <string name="mine_signed_up">已报名</string>
+    <string name="mine_completed">已完成</string>
+    <string name="mark_completed">标为已完成</string>
+    <string name="undo_completed">撤销</string>
+    <string name="notification_channel_reminder">报名提醒</string>
+</resources>

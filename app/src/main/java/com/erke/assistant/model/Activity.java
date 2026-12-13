@@ -1,0 +1,65 @@
+package com.erke.assistant.model;
+
+/** 归一化后的活动。字段名各接口不统一，由 {@link ActivityNormalizer} 容错提取。 */
+public class Activity {
+
+    public static final String STATE_SOON = "soon";
+    public static final String STATE_OPEN = "open";
+    public static final String STATE_FULL = "full";
+    public static final String STATE_RUNNING = "running";
+    public static final String STATE_ENDED = "ended";
+    public static final String STATE_UNKNOWN = "unknown";
+
+    public String aid = "";
+    public String name = "(无标题)";
+    public String state = STATE_UNKNOWN;
+    public int statusRaw = -1;
+
+    /** 剩余名额：>=0 具体数量；-1 不限；-2 未知（详情未取到） */
+    public int quota = -2;
+    public int joined = 0;
+    public int capacity = -1;
+
+    public String category = "";
+    public String level = "";
+    public String organizer = "";
+    public String place = "";
+    public String credit = "";
+    public String joinTip = "";
+
+    public boolean canJoin;
+    public boolean canCancel;
+    public boolean joinedByMe;
+    public String signUpId = "";
+    public String shareUrl = "";
+
+    /** 毫秒时间戳，0 表示未取到 */
+    public long signStart;
+    public long signEnd;
+    public long actStart;
+    public long actEnd;
+
+    /** 接口原始 JSON（兜底，保证信息不丢） */
+    public String rawJson = "";
+
+    public String stateLabel() {
+        switch (state) {
+            case STATE_SOON:    return "未开始报名";
+            case STATE_OPEN:    return "报名中";
+            case STATE_FULL:    return "已满员";
+            case STATE_RUNNING: return "进行中";
+            case STATE_ENDED:   return "已结束";
+            default:            return "未知";
+        }
+    }
+
+    public String quotaText() {
+        if (quota == -2) {
+            return "—";
+        }
+        if (quota < 0) {
+            return "不限";
+        }
+        return String.valueOf(quota);
+    }
+}
