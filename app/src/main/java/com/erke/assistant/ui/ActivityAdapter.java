@@ -279,7 +279,10 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
         /** 每秒刷新倒计时；归零后按钮变「立即报名」并通知重排分组。 */
         private void startTicker(final Activity a) {
+            tintButton(R.color.state_ended);
             ticker = new Runnable() {
+                private String last = "";
+
                 @Override
                 public void run() {
                     long remain = a.signStart - System.currentTimeMillis();
@@ -293,9 +296,12 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                         listener.onCountdownEnd(a);
                         return;
                     }
-                    action2.setText(countdownText(remain));
-                    action2.setOnClickListener(null);
-                    tintButton(R.color.state_ended);
+                    String text = countdownText(remain);
+                    // 只在文本真正变化时刷新，避免按钮背景重建导致闪烁
+                    if (!text.equals(last)) {
+                        last = text;
+                        action2.setText(text);
+                    }
                     itemView.postDelayed(this, 1000);
                 }
             };
