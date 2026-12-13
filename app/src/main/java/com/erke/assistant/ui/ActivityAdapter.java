@@ -1,6 +1,8 @@
 package com.erke.assistant.ui;
 
 import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.BackgroundColorSpan;
@@ -54,6 +56,8 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     }
 
     private final List<Object> rows = new ArrayList<>();
+    // 回收时 View 已脱离窗口，必须通过同一个 Handler 取消先前投递的任务。
+    private final Handler tickerHandler = new Handler(Looper.getMainLooper());
     private final Listener listener;
     private final boolean mineMode;
     private final Set<String> reminderIds = new HashSet<>();
@@ -162,6 +166,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         final TextView sub1;
         final TextView sub2;
         final TextView sub3;
+        final TextView countdown;
         final Button action2;
         private Runnable ticker;
 
@@ -174,18 +179,20 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             sub1 = itemView.findViewById(R.id.item_sub1);
             sub2 = itemView.findViewById(R.id.item_sub2);
             sub3 = itemView.findViewById(R.id.item_sub3);
+            countdown = itemView.findViewById(R.id.item_countdown);
             action2 = itemView.findViewById(R.id.item_action2);
         }
 
         void stopTicker() {
             if (ticker != null) {
-                itemView.removeCallbacks(ticker);
+                tickerHandler.removeCallbacks(ticker);
                 ticker = null;
             }
         }
 
         void bind(Activity a) {
             stopTicker();
+            countdown.setVisibility(View.GONE);
             name.setText(highlighted(a.name));
             chip.setText(a.stateLabel());
             bell.setVisibility(!mineMode && reminderIds.contains(a.aid)
@@ -243,10 +250,12 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             action2.setOnClickListener(null);
             switch (a.state) {
                 case Activity.STATE_SOON: {
-                    action2.setVisibility(View.VISIBLE);
                     if (a.signStart > 0 && a.signStartPrecise) {
+                        // 固定尺寸和行高的 TextView：换秒只重绘文字，不触发布局。
+                        action2.setVisibility(View.GONE);
                         startTicker(a);
                     } else {
+                        action2.setVisibility(View.VISIBLE);
                         action2.setText(R.string.waiting_open);
                         tintButton(R.color.state_ended);
                     }
@@ -280,30 +289,39 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
         /** 每秒刷新倒计时；归零后按钮变「立即报名」并通知重排分组。 */
         private void startTicker(final Activity a) {
-            tintButton(R.color.state_ended);
+            countdown.setVisibility(View.VISIBLE);
+            ((GradientDrawable) countdown.getBackground()).setColor(
+                    ContextCompat.getColor(itemView.getContext(), R.color.state_ended));
             ticker = new Runnable() {
                 private String last = "";
 
                 @Override
                 public void run() {
+                    // 已被新绑定取代的任务不能再写入复用后的卡片。
+                    if (ticker != this) {
+                        return;
+                    }
                     long remain = a.signStart - System.currentTimeMillis();
                     if (remain <= 0) {
                         stopTicker();
                         a.state = Activity.STATE_OPEN;
                         a.statusRaw = 3;
+                        countdown.setVisibility(View.GONE);
+                        action2.setVisibility(View.VISIBLE);
                         action2.setText(R.string.btn_join_now);
                         action2.setOnClickListener(v -> listener.onQuickJoin(a));
                         tintButton(R.color.state_open);
-                        listener.onCountdownEnd(a);
+                        // 首次绑定时也可能已经到点，列表重排必须等本次布局结束。
+                        itemView.post(() -> listener.onCountdownEnd(a));
                         return;
                     }
                     String text = countdownText(remain);
-                    // 只在文本真正变化时刷新，避免按钮背景重建导致闪烁
                     if (!text.equals(last)) {
                         last = text;
-                        action2.setText(text);
+                        countdown.setText(text);
                     }
-                    itemView.postDelayed(this, 1000);
+                    // 对齐整秒边界，避免逐行的执行耗时累积成不同步的跳秒。
+                    tickerHandler.postDelayed(this, nextTickDelay(System.currentTimeMillis()));
                 }
             };
             ticker.run();
@@ -319,6 +337,10 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 return String.format(Locale.CHINA, "%d天%02d:%02d:%02d", d, h, m, s);
             }
             return String.format(Locale.CHINA, "%02d:%02d:%02d", h, m, s);
+        }
+
+        private static long nextTickDelay(long now) {
+            return 1000L - Math.floorMod(now, 1000L);
         }
 
         /** 命中搜索词的活动名加黄色底纹高亮。 */

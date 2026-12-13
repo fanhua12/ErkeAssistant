@@ -91,7 +91,10 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
             }
         });
         RecyclerView list = view.findViewById(R.id.list);
-        list.setLayoutManager(new LinearLayoutManager(requireContext()));
+        LinearLayoutManager lm = new LinearLayoutManager(requireContext());
+        list.setLayoutManager(lm);
+        // 关掉条目动画：列表频繁局部刷新时避免交叉淡入造成的闪动
+        list.setItemAnimator(null);
         adapter = new ActivityAdapter(this, false);
         list.setAdapter(adapter);
         swipe.setOnRefreshListener(() -> load(true));
@@ -223,16 +226,27 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
         if (targets.isEmpty()) {
             return;
         }
+        // 未开始报名的排前面：倒计时最急用
+        targets.sort((x, y) -> Boolean.compare(
+                !Activity.STATE_SOON.equals(x.state), !Activity.STATE_SOON.equals(y.state)));
         enriching = true;
         DmClient client = Api.get(requireContext()).client();
         DbHelper db = DbHelper.get(requireContext());
         Async.call(() -> {
+            android.os.Handler main = new android.os.Handler(
+                    android.os.Looper.getMainLooper());
+            int n = 0;
             for (Activity a : targets) {
                 try {
                     JSONObject det = client.detail(a.aid);
                     ActivityNormalizer.mergeInto(a, det);
                     db.cacheActivity(a.aid, det.toString());
                     enriched.add(a.aid);
+                    n++;
+                    if (n % 3 == 0) {
+                        // 边拉边刷：拿到精确时间就立刻出倒计时，不等整批
+                        main.post(this::render);
+                    }
                 } catch (Exception e) {
                     enriched.add(a.aid); // 拉不到也别反复重试
                     if (e instanceof ApiException
@@ -253,6 +267,7 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
                 return;
             }
             render();
+            saveCache();
         });
     }
 

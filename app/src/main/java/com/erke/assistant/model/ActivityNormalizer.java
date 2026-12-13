@@ -143,6 +143,9 @@ public final class ActivityNormalizer {
      */
     public static void mergeInto(Activity base, JSONObject detail) {
         Activity d = normalize(detail);
+        // 详情 JSON 是列表字段的超集，整体替换：列表缓存落盘后，
+        // 下次冷启动直接带精确时间和学分，倒计时秒出
+        base.rawJson = detail.toString();
         if (d.signStart > 0 && (d.signStartPrecise || base.signStart <= 0)) {
             base.signStart = d.signStart;
             base.signStartPrecise = d.signStartPrecise;
