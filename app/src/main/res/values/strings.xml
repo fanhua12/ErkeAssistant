@@ -89,6 +89,6 @@
     <string name="stats_conflict_hint">以下活动两两时间重叠，注意别漏签到：</string>
     <string name="quick_join_message">确定要报名《%s》吗？</string>
     <string name="quick_join_need_form">这个活动需要填写额外信息，已为你打开详情页</string>
-    <string name="countdown_prefix">距报名开始 </string>
+    <string name="countdown_prefix">距报名 </string>
     <string name="countdown_opened">报名开始了，可以抢了！</string>
 </resources>
