@@ -91,4 +91,6 @@
     <string name="quick_join_need_form">这个活动需要填写额外信息，已为你打开详情页</string>
     <string name="countdown_prefix">距报名 </string>
     <string name="countdown_opened">报名开始了，可以抢了！</string>
+    <string name="btn_start_signup">开始报名</string>
+    <string name="btn_signed_state">报名中</string>
 </resources>

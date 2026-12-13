@@ -302,11 +302,19 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
                     ended.add(a);
             }
         }
+        java.util.Set<String> reminderIds = DbHelper.get(requireContext()).reminderIds();
+        java.util.Comparator<Activity> topFirst = (x, y) -> Integer.compare(
+                reminderIds.contains(x.aid) ? 0 : 1,
+                reminderIds.contains(y.aid) ? 0 : 1);
+        // 设了提醒的活动排到所在分组最顶端（List.sort 稳定，其余保持原序）
+        soon.sort(topFirst);
+        open.sort(topFirst);
+        ended.sort(topFirst);
         List<Object> rows = new ArrayList<>();
         appendGroup(rows, getString(R.string.state_soon), soon);
         appendGroup(rows, getString(R.string.state_open), open);
         appendGroup(rows, getString(R.string.state_ended), ended);
-        adapter.setReminderIds(DbHelper.get(requireContext()).reminderIds());
+        adapter.setReminderIds(reminderIds);
         adapter.setHighlight(searchQuery);
         adapter.submit(rows);
         adapter.setFooterState(noMore

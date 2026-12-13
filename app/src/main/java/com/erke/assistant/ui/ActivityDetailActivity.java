@@ -71,7 +71,6 @@ public class ActivityDetailActivity extends AppCompatActivity {
     private TextView descView;
     private Button remindButton;
     private Button signupButton;
-    private Button cancelSignupButton;
     private Button markButton;
 
     public static void open(Context context, String activityId, String name) {
@@ -103,7 +102,6 @@ public class ActivityDetailActivity extends AppCompatActivity {
         descView = findViewById(R.id.detail_desc);
         remindButton = findViewById(R.id.btn_remind);
         signupButton = findViewById(R.id.btn_signup);
-        cancelSignupButton = findViewById(R.id.btn_cancel_signup);
         markButton = findViewById(R.id.btn_mark);
 
         // 先展示本地缓存（秒开），再联网拉最新数据
@@ -296,14 +294,19 @@ public class ActivityDetailActivity extends AppCompatActivity {
             });
         }
 
-        boolean canSignup = Activity.STATE_OPEN.equals(activity.state)
-                && !activity.joinedByMe;
-        signupButton.setVisibility(canSignup ? View.VISIBLE : View.GONE);
-        signupButton.setOnClickListener(v -> confirmSignup());
-
-        boolean canCancel = activity.joinedByMe && activity.canCancel;
-        cancelSignupButton.setVisibility(canCancel ? View.VISIBLE : View.GONE);
-        cancelSignupButton.setOnClickListener(v -> confirmCancelSignup());
+        boolean open = Activity.STATE_OPEN.equals(activity.state);
+        if (activity.joinedByMe) {
+            // 已报名：同一个按钮变「报名中」，再点走取消报名流程
+            signupButton.setVisibility(View.VISIBLE);
+            signupButton.setText(R.string.btn_signed_state);
+            signupButton.setOnClickListener(v -> confirmCancelSignup());
+        } else if (open) {
+            signupButton.setVisibility(View.VISIBLE);
+            signupButton.setText(R.string.btn_start_signup);
+            signupButton.setOnClickListener(v -> confirmSignup());
+        } else {
+            signupButton.setVisibility(View.GONE);
+        }
 
         // 标为已完成 / 撤销：只对本机已报名的活动提供，纯本地标记
         boolean markable = activity.joinedByMe;
