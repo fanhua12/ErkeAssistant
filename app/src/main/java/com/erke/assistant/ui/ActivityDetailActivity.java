@@ -497,8 +497,18 @@ public class ActivityDetailActivity extends AppCompatActivity {
         linkifyQq(valueView);
         if (getString(R.string.label_share).equals(label)) {
             makeCopyLink(valueView, value.trim());
+            // 行内 TextView 是可选中状态，会拦截 span 点击——整行直接可点最稳
+            final String link = value.trim();
+            row.setOnClickListener(v -> copyToClipboard(link, R.string.copied_link));
         }
         rowsContainer.addView(row);
+    }
+
+    private void copyToClipboard(String text, int toastRes) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        cm.setPrimaryClip(new ClipData("复制", new String[]{"text/plain"},
+                new ClipData.Item(text)));
+        Toast.makeText(this, toastRes, Toast.LENGTH_SHORT).show();
     }
 
     /** 整行可点：复制活动分享链接。 */
