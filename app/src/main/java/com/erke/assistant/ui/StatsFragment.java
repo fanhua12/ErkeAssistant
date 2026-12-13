@@ -136,9 +136,10 @@ public class StatsFragment extends Fragment {
             scoreView.setText(score);
         }
 
-        // 本学年概览
+        // 本学年概览：往学年活动单独计数，不混入本学年指标
         int thisYear = 0;
-        int done = 0;
+        int yearDone = 0;
+        int pastYear = 0;
         int recorded = 0;
         int signed = 0;
         int unsigned = 0;
@@ -146,13 +147,14 @@ public class StatsFragment extends Fragment {
         Map<String, Integer> categories = new TreeMap<>();
         List<Activity> timed = new ArrayList<>();
         for (Activity a : list) {
-            if (a.isPastAcademicYear() || completedIds.contains(a.aid)) {
-                done++;
-            }
             if (a.isPastAcademicYear()) {
-                continue; // 往学年不计入本学年统计
+                pastYear++;
+                continue; // 往学年不计入本学年任何指标
             }
             thisYear++;
+            if (completedIds.contains(a.aid)) {
+                yearDone++;
+            }
             if (a.recorded) {
                 recorded++;
             }
@@ -162,7 +164,7 @@ public class StatsFragment extends Fragment {
                     || (a.actEnd > 0 && a.actEnd <= System.currentTimeMillis())) {
                 unsigned++;
             }
-            creditSum += parseCredit(a.credit);
+            creditSum += a.creditValue;
             String cat = a.category.isEmpty() ? "未分类" : a.category;
             Integer c = categories.get(cat);
             categories.put(cat, c == null ? 1 : c + 1);
@@ -173,10 +175,11 @@ public class StatsFragment extends Fragment {
         statusView.setVisibility(View.GONE);
         overviewCard.setVisibility(View.VISIBLE);
         overviewView.setText(String.format(Locale.CHINA,
-                "本学年已报名：%d 个\n已完成：%d 个\n已发分：%d 个\n已签到：%d 个"
-                        + "\n已结束未签到：%d 个\n学分合计（约）：%s",
-                thisYear, done, recorded, signed, unsigned,
-                fmtNum(creditSum)));
+                "本学年已报名：%d 个\n本学年已完成：%d 个\n已发分：%d 个\n已签到：%d 个"
+                        + "\n已结束未签到：%d 个\n本学年学分合计（约）：%s"
+                        + (pastYear > 0 ? "\n往学年已报名：%d 个" : ""),
+                thisYear, yearDone, recorded, signed, unsigned,
+                fmtNum(creditSum), pastYear));
 
         // 分类分布
         if (categories.isEmpty()) {
@@ -224,20 +227,6 @@ public class StatsFragment extends Fragment {
             }
             conflictView.setText(sb);
         }
-    }
-
-    /** 「2学分」「1 学分(限700人)；2 学分」→ 取最大数字。 */
-    private static double parseCredit(String credit) {
-        double best = 0;
-        java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("(\\d+(?:\\.\\d+)?)").matcher(credit == null ? "" : credit);
-        while (m.find()) {
-            try {
-                best = Math.max(best, Double.parseDouble(m.group(1)));
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        return best;
     }
 
     private static String fmtNum(double v) {

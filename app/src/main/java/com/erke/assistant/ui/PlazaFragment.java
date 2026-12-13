@@ -211,8 +211,9 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
             if (targets.size() >= ENRICH_LIMIT) {
                 break;
             }
+            // 列表接口只给日期时倒计时不可信，也要补拉详情拿精确开抢时间
             boolean needTime = Activity.STATE_SOON.equals(a.state)
-                    && a.signStart <= 0;
+                    && (a.signStart <= 0 || !a.signStartPrecise);
             boolean needQuota = (Activity.STATE_SOON.equals(a.state)
                     || Activity.STATE_OPEN.equals(a.state)) && a.quota == -2;
             if ((needTime || needQuota) && !enriched.contains(a.aid)) {

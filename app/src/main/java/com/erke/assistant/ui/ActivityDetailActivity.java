@@ -269,6 +269,21 @@ public class ActivityDetailActivity extends AppCompatActivity {
     }
 
     private void setReminder(int leadMinutes) {
+        if (!androidx.core.app.NotificationManagerCompat.from(this)
+                .areNotificationsEnabled()) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.btn_remind)
+                    .setMessage(R.string.reminder_need_notify)
+                    .setPositiveButton(R.string.btn_go_settings, (d, w) -> {
+                        Intent i = new Intent(
+                                Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                        i.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                        startActivity(i);
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
         if (!ReminderScheduler.canScheduleExact(this)) {
             new AlertDialog.Builder(this)
                     .setTitle(R.string.btn_remind)

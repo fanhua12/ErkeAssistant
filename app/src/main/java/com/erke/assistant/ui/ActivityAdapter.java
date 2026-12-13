@@ -239,14 +239,15 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
         /** 广场卡片按钮：未开始=倒计时（灰），报名中=立即报名（绿），已满=灰，结束=隐藏。 */
         void bindPlazaAction(Activity a) {
+            // 复用卡片必须先清掉上一个活动留下的点击事件
+            action2.setOnClickListener(null);
             switch (a.state) {
                 case Activity.STATE_SOON: {
                     action2.setVisibility(View.VISIBLE);
-                    if (a.signStart > 0) {
+                    if (a.signStart > 0 && a.signStartPrecise) {
                         startTicker(a);
                     } else {
                         action2.setText(R.string.waiting_open);
-                        action2.setOnClickListener(null);
                         tintButton(R.color.state_ended);
                     }
                     break;

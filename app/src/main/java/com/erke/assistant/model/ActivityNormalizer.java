@@ -52,8 +52,10 @@ public final class ActivityNormalizer {
 
         act.statusRaw = toInt(pick(a, "status", "activityStatus", "state", "statusCode"), -1);
         act.statusText = pick(a, "statusText", "stateText", "statusDesc");
-        act.signStart = parseTime(pick(a, "joinstartdate", "signupStartTime", "signStartTime",
-                "applyStartTime", "enrollStartTime", "registrationStartTime", "joinStartDate"));
+        String signStartRaw = pick(a, "joinstartdate", "signupStartTime", "signStartTime",
+                "applyStartTime", "enrollStartTime", "registrationStartTime", "joinStartDate");
+        act.signStart = parseTime(signStartRaw);
+        act.signStartPrecise = isPreciseTime(signStartRaw);
         act.signEnd = parseTime(pick(a, "joinenddate", "signupEndTime", "signEndTime",
                 "applyEndTime", "enrollEndTime", "registrationEndTime", "joinEndDate"), true);
         act.actStart = parseTime(pick(a, "startdateDate", "activityStartTime", "startTime",
@@ -115,6 +117,7 @@ public final class ActivityNormalizer {
                 "publishUnitName", "departmentName");
         act.place = pick(a, "address", "place", "location", "venue");
         act.credit = pickCredit(a);
+        act.creditValue = pickCreditValue(a);
         act.joinTip = pick(a, "joinTip", "signUpTip", "tip");
 
         act.canJoin = "true".equalsIgnoreCase(pick(a, "canJoin"));
@@ -140,8 +143,9 @@ public final class ActivityNormalizer {
      */
     public static void mergeInto(Activity base, JSONObject detail) {
         Activity d = normalize(detail);
-        if (d.signStart > 0) {
+        if (d.signStart > 0 && (d.signStartPrecise || base.signStart <= 0)) {
             base.signStart = d.signStart;
+            base.signStartPrecise = d.signStartPrecise;
         }
         if (d.signEnd > 0) {
             base.signEnd = d.signEnd;
@@ -171,6 +175,9 @@ public final class ActivityNormalizer {
         }
         if (!d.credit.isEmpty()) {
             base.credit = d.credit;
+        }
+        if (d.creditValue > base.creditValue) {
+            base.creditValue = d.creditValue;
         }
         if (!d.joinTip.isEmpty()) {
             base.joinTip = d.joinTip;
@@ -300,6 +307,38 @@ public final class ActivityNormalizer {
         return "";
     }
 
+    /**
+     * 结构化最高学分值：specialList 各项 unitcount（学分值，不是 maxprovidecount 人数），
+     * 其次 maxScore / score 等数值字段。统计用这个，别用展示文案反推。
+     */
+    public static double pickCreditValue(JSONObject a) {
+        double best = 0;
+        JSONArray special = a.optJSONArray("specialList");
+        if (special != null) {
+            for (int i = 0; i < special.length(); i++) {
+                JSONObject s = special.optJSONObject(i);
+                if (s != null) {
+                    best = Math.max(best, toDouble(pick(s, "unitcount")));
+                }
+            }
+        }
+        if (best <= 0) {
+            best = toDouble(pick(a, "maxScore"));
+        }
+        if (best <= 0) {
+            best = toDouble(pick(a, "credit", "score", "creditScore", "integral"));
+        }
+        return best;
+    }
+
+    private static double toDouble(String v) {
+        try {
+            return v == null || v.isEmpty() ? 0 : Double.parseDouble(v.trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /** "1.00" -> "1"，"31.6" -> "31.6"，非数字原样返回。 */
     public static String fmtNum(String v) {
         if (v == null || v.isEmpty()) {
@@ -352,6 +391,15 @@ public final class ActivityNormalizer {
         } catch (NumberFormatException e) {
             return defaultValue;
         }
+    }
+
+    /** 原始时间串是否含时分（HH:mm）；纯数字时间戳天然精确。 */
+    private static boolean isPreciseTime(String v) {
+        if (v == null || v.isEmpty()) {
+            return false;
+        }
+        return v.matches("\\d{10}|\\d{13}")
+                || Pattern.compile("\\d{1,2}:\\d{2}").matcher(v).find();
     }
 
     /** 时间戳可能是 13 位毫秒 / 10 位秒 / 日期字符串（含点分日期与「至」区间串）。 */

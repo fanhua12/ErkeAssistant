@@ -64,6 +64,20 @@ public final class ReminderScheduler {
         DbHelper.get(context).deleteReminder(activityId);
     }
 
+    /** 退出登录：取消当前账号所有待触发的系统闹钟并清空其提醒记录。 */
+    public static void cancelAll(Context context) {
+        AlarmManager am = context.getSystemService(AlarmManager.class);
+        DbHelper db = DbHelper.get(context);
+        for (DbHelper.Reminder r : db.allReminders()) {
+            PendingIntent pi = existingPendingIntent(context, r.activityId);
+            if (pi != null) {
+                am.cancel(pi);
+                pi.cancel();
+            }
+            db.deleteReminder(r.activityId);
+        }
+    }
+
     /** 开机后重设所有未过期提醒（关机会清空系统闹钟）。 */
     public static void rescheduleAll(Context context) {
         if (!canScheduleExact(context)) {

@@ -73,6 +73,7 @@
     <string name="reminder_set">好，将在报名开始前 %d 分钟提醒你</string>
     <string name="reminder_cancelled">已取消提醒</string>
     <string name="reminder_need_permission">Android 12 及以上系统需要授予「闹钟和提醒」权限，才能准点提醒。请到系统设置里允许后回来重试。</string>
+    <string name="reminder_need_notify">通知权限当前是关闭的，提醒到点也发不出来。请到系统设置里允许本 App 显示通知。</string>
     <string name="btn_go_settings">去设置</string>
     <string name="notification_channel_reminder">报名提醒</string>
     <string name="reminder_notify_title">报名即将开始</string>

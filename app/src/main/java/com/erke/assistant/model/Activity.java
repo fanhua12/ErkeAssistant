@@ -48,6 +48,11 @@ public class Activity {
     public long signEnd;
     public long actStart;
     public long actEnd;
+    /** signStart 是否精确到时分（接口只给日期时为 false，倒计时不可信） */
+    public boolean signStartPrecise;
+
+    /** 结构化算出的最高学分值（来自 specialList/score 字段，非文案正则） */
+    public double creditValue;
 
     /** 接口原始 JSON（兜底，保证信息不丢） */
     public String rawJson = "";

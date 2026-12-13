@@ -30,9 +30,6 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (activityId == null || activityId.isEmpty()) {
             return;
         }
-        // 一次性提醒：触发后立即删除，避免重复提醒
-        DbHelper.get(context).deleteReminder(activityId);
-
         if (name == null || name.isEmpty()) {
             name = "该活动";
         }
@@ -63,6 +60,8 @@ public class AlarmReceiver extends BroadcastReceiver {
         } catch (SecurityException ignored) {
             // 未授予通知权限时静默放弃
         }
+        // 一次性提醒：通知发出后再删记录，避免发失败时状态无处可查
+        DbHelper.get(context).deleteReminder(activityId);
     }
 
     private static PendingIntent detailPendingIntent(Context context, String activityId,
