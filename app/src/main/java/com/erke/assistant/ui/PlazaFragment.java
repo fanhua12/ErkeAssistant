@@ -377,12 +377,6 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
     }
 
     @Override
-    public void onCountdownEnd(Activity activity) {
-        // 有活动到点开抢了，重新分组渲染
-        render();
-    }
-
-    @Override
     public void onLoadMore() {
         if (!noMore) {
             load(false);

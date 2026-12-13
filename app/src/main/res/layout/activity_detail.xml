@@ -54,6 +54,22 @@
                     android:paddingBottom="3dp"
                     android:textColor="#FFFFFF"
                     android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/detail_countdown"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card"
+                    android:backgroundTint="@color/state_soon"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <LinearLayout

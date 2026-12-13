@@ -264,11 +264,6 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
     }
 
     @Override
-    public void onCountdownEnd(Activity activity) {
-        // 我的活动页没有倒计时
-    }
-
-    @Override
     public void onLoadMore() {
         // 我的活动一次性拉完，没有翻页
     }

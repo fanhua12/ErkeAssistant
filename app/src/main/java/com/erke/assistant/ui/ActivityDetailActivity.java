@@ -97,6 +97,7 @@ public class ActivityDetailActivity extends AppCompatActivity {
 
         titleView = findViewById(R.id.detail_title);
         chipView = findViewById(R.id.detail_chip);
+        countdownView = findViewById(R.id.detail_countdown);
         rowsContainer = findViewById(R.id.detail_rows);
         descTitle = findViewById(R.id.detail_desc_title);
         descView = findViewById(R.id.detail_desc);
@@ -123,7 +124,79 @@ public class ActivityDetailActivity extends AppCompatActivity {
         // 从系统设置（精确闹钟权限）返回后刷新按钮状态
         if (activity != null) {
             updateButtons();
+            startTickerIfNeeded();
         }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        tickHandler.removeCallbacks(ticker);
+    }
+
+    // ---------------- 开抢倒计时 ----------------
+
+    private TextView countdownView;
+    private final android.os.Handler tickHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable ticker = new Runnable() {
+        @Override
+        public void run() {
+            if (activity == null || activity.signStart <= 0) {
+                return;
+            }
+            long remain = activity.signStart - System.currentTimeMillis();
+            if (remain <= 0) {
+                countdownView.setVisibility(View.GONE);
+                activity.state = Activity.STATE_OPEN;
+                activity.statusRaw = 3;
+                chipView.setText(activity.stateLabel());
+                ((GradientDrawable) chipView.getBackground()).setColor(
+                        ContextCompat.getColor(ActivityDetailActivity.this,
+                                activity.stateColorRes()));
+                updateButtons();
+                Toast.makeText(ActivityDetailActivity.this,
+                        R.string.countdown_opened, Toast.LENGTH_LONG).show();
+                return;
+            }
+            countdownView.setText(getString(R.string.countdown_prefix)
+                    + formatRemain(remain));
+            tickHandler.postDelayed(this, 1000);
+        }
+    };
+
+    /** 未开始报名且有精确时间才走秒；只有日期时给静态提示。 */
+    private void startTickerIfNeeded() {
+        tickHandler.removeCallbacks(ticker);
+        if (activity == null || !Activity.STATE_SOON.equals(activity.state)
+                || activity.signStart <= 0) {
+            countdownView.setVisibility(View.GONE);
+            return;
+        }
+        long remain = activity.signStart - System.currentTimeMillis();
+        if (remain <= 0) {
+            countdownView.setVisibility(View.GONE);
+            return;
+        }
+        countdownView.setVisibility(View.VISIBLE);
+        if (activity.signStartPrecise) {
+            ticker.run();
+        } else {
+            countdownView.setText("预计 " + Times.fmtFull(activity.signStart)
+                    + " 开始报名");
+        }
+    }
+
+    private static String formatRemain(long remain) {
+        long sec = (remain + 999) / 1000;
+        long d = sec / 86400;
+        long h = sec % 86400 / 3600;
+        long m = sec % 3600 / 60;
+        long s = sec % 60;
+        if (d > 0) {
+            return String.format(Locale.CHINA, "%d天%02d:%02d:%02d", d, h, m, s);
+        }
+        return String.format(Locale.CHINA, "%02d:%02d:%02d", h, m, s);
     }
 
     private void loadDetail() {
@@ -199,6 +272,7 @@ public class ActivityDetailActivity extends AppCompatActivity {
         }
 
         updateButtons();
+        startTickerIfNeeded();
         maybeAutoSignup();
     }
 
