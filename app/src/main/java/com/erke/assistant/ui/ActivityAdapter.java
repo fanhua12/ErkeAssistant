@@ -44,9 +44,6 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         /** 我的活动-已报名：取消报名（服务器操作）。 */
         void onCancelClick(Activity activity);
 
-        /** 广场-报名中：列表上直接报名。 */
-        void onQuickJoin(Activity activity);
-
         void onLoadMore();
     }
 
@@ -212,41 +209,11 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                     tintButton(R.color.state_full);
                 }
             } else {
-                bindPlazaAction(a);
+                // 广场卡片只展示活动信息，一切操作进详情页进行
+                action2.setVisibility(View.GONE);
+                action2.setOnClickListener(null);
             }
             itemView.setOnClickListener(v -> listener.onItemClick(a));
-        }
-
-        /** 广场卡片按钮：未开始=待开抢（灰），报名中=立即报名（绿），已满=灰，结束=隐藏。 */
-        void bindPlazaAction(Activity a) {
-            // 复用卡片必须先清掉上一个活动留下的点击事件
-            action2.setOnClickListener(null);
-            switch (a.state) {
-                case Activity.STATE_SOON: {
-                    // 秒级倒计时在详情页展示（详情接口自带精确时间，无需等补拉）
-                    action2.setVisibility(View.VISIBLE);
-                    action2.setText(R.string.waiting_open);
-                    tintButton(R.color.state_ended);
-                    break;
-                }
-                case Activity.STATE_OPEN: {
-                    action2.setVisibility(View.VISIBLE);
-                    action2.setText(R.string.btn_join_now);
-                    action2.setOnClickListener(v -> listener.onQuickJoin(a));
-                    tintButton(R.color.state_open);
-                    break;
-                }
-                case Activity.STATE_FULL: {
-                    action2.setVisibility(View.VISIBLE);
-                    action2.setText(R.string.state_full);
-                    action2.setOnClickListener(null);
-                    tintButton(R.color.state_ended);
-                    break;
-                }
-                default:
-                    action2.setVisibility(View.GONE);
-                    action2.setOnClickListener(null);
-            }
         }
 
         private void tintButton(int colorRes) {

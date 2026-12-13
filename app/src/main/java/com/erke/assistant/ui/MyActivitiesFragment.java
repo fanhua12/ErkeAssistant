@@ -259,11 +259,6 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
     }
 
     @Override
-    public void onQuickJoin(Activity activity) {
-        // 我的活动页没有快速报名按钮
-    }
-
-    @Override
     public void onLoadMore() {
         // 我的活动一次性拉完，没有翻页
     }

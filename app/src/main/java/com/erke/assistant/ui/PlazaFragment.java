@@ -335,45 +335,7 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
 
     @Override
     public void onCancelClick(Activity activity) {
-        // 广场页没有取消报名按钮
-    }
-
-    @Override
-    public void onQuickJoin(Activity activity) {
-        new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.confirm_signup_title)
-                .setMessage(getString(R.string.quick_join_message, activity.name))
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    DmClient client = Api.get(requireContext()).client();
-                    String aid = activity.aid;
-                    Async.call(() -> client.submit(aid, "[]", ""), (data, error) -> {
-                        if (!isAdded()) {
-                            return;
-                        }
-                        if (error != null) {
-                            String msg = error.getMessage() == null
-                                    ? "" : error.getMessage();
-                            if (msg.contains("表单") || msg.contains("填写")
-                                    || msg.contains("验证码")) {
-                                Toast.makeText(requireContext(),
-                                        R.string.quick_join_need_form,
-                                        Toast.LENGTH_LONG).show();
-                                ActivityDetailActivity.open(
-                                        requireContext(), aid, activity.name);
-                            } else {
-                                Toast.makeText(requireContext(),
-                                        "报名失败：" + msg, Toast.LENGTH_LONG).show();
-                            }
-                            return;
-                        }
-                        Toast.makeText(requireContext(),
-                                R.string.signup_success, Toast.LENGTH_SHORT).show();
-                        activity.joinedByMe = true;
-                        load(true);
-                    });
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        // 广场页卡片纯展示，没有操作按钮
     }
 
     @Override
