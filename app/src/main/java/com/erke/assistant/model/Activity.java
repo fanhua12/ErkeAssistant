@@ -2,6 +2,8 @@ package com.erke.assistant.model;
 
 import com.erke.assistant.R;
 
+import java.util.Calendar;
+
 /** 归一化后的活动。字段名各接口不统一，由 {@link ActivityNormalizer} 容错提取。 */
 public class Activity {
 
@@ -74,5 +76,24 @@ public class Activity {
             case STATE_RUNNING: return R.color.state_running;
             default:            return R.color.state_ended;
         }
+    }
+
+    /**
+     * 是否属于往学年（学年按每年 9 月 1 日切分）。
+     * 往学年的已报名活动自动归入「已完成」，不用手动标记。
+     */
+    public boolean isPastAcademicYear() {
+        long ref = actEnd > 0 ? actEnd : actStart;
+        if (ref <= 0) {
+            return false;
+        }
+        Calendar cal = Calendar.getInstance();
+        int year = cal.get(Calendar.YEAR);
+        if (cal.get(Calendar.MONTH) < Calendar.SEPTEMBER) {
+            year--;
+        }
+        cal.clear();
+        cal.set(year, Calendar.SEPTEMBER, 1, 0, 0, 0);
+        return ref < cal.getTimeInMillis();
     }
 }

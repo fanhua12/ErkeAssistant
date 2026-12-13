@@ -196,7 +196,7 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
         List<Activity> joined = new ArrayList<>();
         List<Activity> done = new ArrayList<>();
         for (Activity a : all) {
-            if (completedIds.contains(a.aid)) {
+            if (completedIds.contains(a.aid) || a.isPastAcademicYear()) {
                 done.add(a);
             } else {
                 joined.add(a);

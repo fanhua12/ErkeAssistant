@@ -1,5 +1,7 @@
 package com.erke.assistant.ui;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
@@ -7,6 +9,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Html;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -33,6 +40,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 活动详情：字段与官方 App 对齐，全部字段按候选名容错提取；
@@ -384,8 +393,48 @@ public class ActivityDetailActivity extends AppCompatActivity {
         }
         View row = getLayoutInflater().inflate(R.layout.detail_row, rowsContainer, false);
         ((TextView) row.findViewById(R.id.detail_label)).setText(label);
-        ((TextView) row.findViewById(R.id.detail_value)).setText(value.trim());
+        TextView valueView = row.findViewById(R.id.detail_value);
+        valueView.setText(value.trim());
+        linkifyQq(valueView);
         rowsContainer.addView(row);
+    }
+
+    /** 匹配「qq / 群」后面的 5-12 位群号，点按复制到剪贴板。 */
+    private static final Pattern QQ_GROUP =
+            Pattern.compile("(?i)(?:qq|群)[^\\d]{0,6}(\\d{5,12})");
+
+    private void linkifyQq(TextView tv) {
+        CharSequence text = tv.getText();
+        Matcher m = QQ_GROUP.matcher(text);
+        SpannableString sp = new SpannableString(text);
+        boolean any = false;
+        while (m.find()) {
+            any = true;
+            final String num = m.group(1);
+            sp.setSpan(new ClickableSpan() {
+                @Override
+                public void onClick(View widget) {
+                    ClipboardManager cm = (ClipboardManager)
+                            getSystemService(CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(ClipData.newPlainText("QQ群号", num));
+                    Toast.makeText(ActivityDetailActivity.this,
+                            "已复制QQ群号：" + num, Toast.LENGTH_SHORT).show();
+                }
+
+                @Override
+                public void updateDrawState(TextPaint ds) {
+                    ds.setColor(ContextCompat.getColor(
+                            ActivityDetailActivity.this, R.color.accent));
+                    ds.setUnderlineText(true);
+                }
+            }, m.start(1), m.end(1), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        if (any) {
+            // 文本可选中会和点击 span 冲突，含群号的行改为链接点击模式
+            tv.setTextIsSelectable(false);
+            tv.setText(sp);
+            tv.setMovementMethod(LinkMovementMethod.getInstance());
+        }
     }
 
     private static String quotaLine(Activity a) {

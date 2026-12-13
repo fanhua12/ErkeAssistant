@@ -157,10 +157,18 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             sub3.setVisibility(sub3.getText().length() == 0 ? View.GONE : View.VISIBLE);
 
             if (mineMode) {
-                boolean done = completedIds.contains(a.aid);
-                action.setVisibility(View.VISIBLE);
-                action.setText(done ? R.string.undo_completed : R.string.mark_completed);
-                action.setOnClickListener(v -> listener.onActionClick(a));
+                boolean manual = completedIds.contains(a.aid);
+                boolean auto = !manual && a.isPastAcademicYear();
+                if (auto) {
+                    // 往学年自动归类为已完成，不提供撤销
+                    action.setVisibility(View.GONE);
+                    action.setOnClickListener(null);
+                } else {
+                    action.setVisibility(View.VISIBLE);
+                    action.setText(manual ? R.string.undo_completed
+                            : R.string.mark_completed);
+                    action.setOnClickListener(v -> listener.onActionClick(a));
+                }
             } else {
                 action.setVisibility(View.GONE);
                 action.setOnClickListener(null);
