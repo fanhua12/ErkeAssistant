@@ -1,34 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
-
+    android:orientation="vertical"
+    android:background="@color/bg">
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@drawable/bg_toolbar_gradient"
-        android:elevation="4dp"
+        android:layout_height="60dp"
+        android:background="@color/card"
+        android:elevation="0dp"
+        android:paddingStart="8dp"
+        android:paddingEnd="4dp"
+        app:contentInsetStart="16dp"
         app:logo="@drawable/ic_logo_toolbar"
-        app:subtitleTextColor="#CCFFFFFF"
         app:title="@string/app_name"
-        app:titleTextColor="#FFFFFF"
-        app:titleTextAppearance="@style/ToolbarTitle" />
-
+        app:titleTextColor="@color/text_main"
+        app:titleTextAppearance="@style/ToolbarTitle"
+        app:subtitleTextColor="@color/text_sub"
+        app:subtitleTextAppearance="@style/ToolbarSubtitle" />
     <FrameLayout
         android:id="@+id/fragment_container"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
-
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/border" />
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_nav"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="68dp"
         android:background="@color/card"
-        android:elevation="8dp"
+        android:elevation="0dp"
+        app:itemIconSize="22dp"
+        app:itemHorizontalTranslationEnabled="false"
+        app:labelVisibilityMode="labeled"
+        app:itemActiveIndicatorStyle="@style/Widget.Erke.NavIndicator"
+        app:itemTextAppearanceActive="@style/TextAppearance.Erke.Navigation"
+        app:itemTextAppearanceInactive="@style/TextAppearance.Erke.Navigation"
         app:itemIconTint="@color/selector_bottom_nav"
         app:itemTextColor="@color/selector_bottom_nav"
         app:menu="@menu/bottom_nav" />

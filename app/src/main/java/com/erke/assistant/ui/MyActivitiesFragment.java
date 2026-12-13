@@ -9,7 +9,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -233,10 +233,11 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
 
     @Override
     public void onCancelClick(Activity activity) {
-        new AlertDialog.Builder(requireContext())
+        new MaterialAlertDialogBuilder(requireContext(), R.style.ThemeOverlay_Erke_DestructiveDialog)
+                .setIcon(R.drawable.ic_dialog_warning)
                 .setTitle(R.string.confirm_cancel_title)
                 .setMessage(R.string.confirm_cancel_message)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                .setPositiveButton(R.string.visual_confirm_cancel, (d, w) -> {
                     DmClient client = Api.get(requireContext()).client();
                     String signUpId = activity.signUpId;
                     Async.call(() -> client.cancel(signUpId), (data, error) -> {

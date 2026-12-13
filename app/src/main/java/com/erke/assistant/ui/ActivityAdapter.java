@@ -1,6 +1,7 @@
 package com.erke.assistant.ui;
 
 import android.graphics.drawable.GradientDrawable;
+import android.content.res.ColorStateList;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.BackgroundColorSpan;
@@ -12,6 +13,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.erke.assistant.R;
@@ -170,14 +172,18 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             if (mineMode && a.showFinishTag()) {
                 tag.setVisibility(View.VISIBLE);
                 tag.setText(a.finishTag());
-                ((GradientDrawable) tag.getBackground()).setColor(
-                        ContextCompat.getColor(itemView.getContext(),
-                                a.finishTagColorRes()));
+                int tagColor = ContextCompat.getColor(itemView.getContext(), a.finishTagColorRes());
+                ((GradientDrawable) tag.getBackground()).setColor(ColorUtils.blendARGB(
+                        ContextCompat.getColor(itemView.getContext(), R.color.card), tagColor, 0.10f));
+                tag.setTextColor(tagColor);
             } else {
                 tag.setVisibility(View.GONE);
             }
             GradientDrawable bg = (GradientDrawable) chip.getBackground();
-            bg.setColor(ContextCompat.getColor(itemView.getContext(), a.stateColorRes()));
+            int stateColor = ContextCompat.getColor(itemView.getContext(), a.stateColorRes());
+            bg.setColor(ColorUtils.blendARGB(ContextCompat.getColor(
+                    itemView.getContext(), R.color.card), stateColor, 0.10f));
+            chip.setTextColor(stateColor);
 
             sub1.setText(joinNonEmpty(" · ", a.organizer, a.category, a.level, a.credit));
             sub1.setVisibility(sub1.getText().length() == 0 ? View.GONE : View.VISIBLE);
@@ -217,9 +223,11 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         }
 
         private void tintButton(int colorRes) {
-            action2.setBackgroundTintList(ContextCompat.getColorStateList(
-                    itemView.getContext(), colorRes));
-            action2.setTextColor(0xFFFFFFFF);
+            int color = ContextCompat.getColor(itemView.getContext(), colorRes);
+            int surface = ContextCompat.getColor(itemView.getContext(), R.color.card);
+            action2.setBackgroundTintList(ColorStateList.valueOf(
+                    ColorUtils.blendARGB(surface, color, 0.08f)));
+            action2.setTextColor(color);
         }
 
         /** 命中搜索词的活动名加黄色底纹高亮。 */

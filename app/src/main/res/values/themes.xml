@@ -4,13 +4,128 @@
         <item name="colorPrimary">@color/primary</item>
         <item name="colorPrimaryDark">@color/primary_dark</item>
         <item name="colorAccent">@color/accent</item>
+        <item name="colorSurface">@color/card</item>
+        <item name="colorOnSurface">@color/text_main</item>
+        <item name="colorOnPrimary">@color/card</item>
+        <item name="colorControlNormal">@color/text_sub</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">sans-serif</item>
+        <item name="android:colorBackground">@color/bg</item>
         <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/primary_dark</item>
+        <item name="android:statusBarColor">@color/card</item>
+        <item name="android:navigationBarColor">@color/card</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_system_bars</item>
+        <item name="materialButtonStyle">@style/Widget.Erke.Button</item>
+        <item name="textInputStyle">@style/Widget.Erke.TextInput</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Erke.Dialog</item>
+        <item name="alertDialogTheme">@style/ThemeOverlay.Erke.Dialog</item>
     </style>
-
     <style name="ToolbarTitle" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textSize">18sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="ToolbarSubtitle" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">11sp</item>
+    </style>
+    <style name="TextAppearance.Erke.Navigation" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+    <style name="TextAppearance.Erke.Tab" parent="TextAppearance.MaterialComponents.Button">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+    <style name="Widget.Erke.Button" parent="Widget.MaterialComponents.Button">
+        <item name="cornerRadius">12dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="Widget.Erke.TextInput" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <item name="boxStrokeColor">@color/input_outline</item>
+        <item name="hintTextColor">@color/primary</item>
+    </style>
+    <style name="Widget.Erke.Card" parent="Widget.MaterialComponents.CardView">
+        <item name="cardBackgroundColor">@color/card</item>
+        <item name="cardCornerRadius">18dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="strokeColor">@color/border</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+    <style name="Widget.Erke.NavIndicator" parent="">
+        <item name="android:width">56dp</item>
+        <item name="android:height">30dp</item>
+        <item name="android:color">@color/primary_soft</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Erke.Pill</item>
+    </style>
+    <style name="ShapeAppearance.Erke.Pill" parent="ShapeAppearance.MaterialComponents.SmallComponent">
+        <item name="cornerSize">50%</item>
+    </style>
+    <style name="ThemeOverlay.Erke.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">@color/card</item>
+        <item name="colorOnSurface">@color/text_main</item>
+        <item name="colorPrimary">@color/primary</item>
+        <item name="alertDialogStyle">@style/Widget.Erke.Dialog</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/TextAppearance.Erke.DialogTitle</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/TextAppearance.Erke.DialogBody</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Erke.DialogPrimary</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Erke.DialogSecondary</item>
+    </style>
+    <style name="ThemeOverlay.Erke.DestructiveDialog" parent="ThemeOverlay.Erke.Dialog">
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Erke.DialogDanger</item>
+    </style>
+    <style name="Widget.Erke.Dialog" parent="MaterialAlertDialog.MaterialComponents">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearanceOverlay.Erke.Dialog</item>
+        <item name="backgroundInsetStart">24dp</item>
+        <item name="backgroundInsetEnd">24dp</item>
+    </style>
+    <style name="ShapeAppearanceOverlay.Erke.Dialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item>
+    </style>
+    <style name="TextAppearance.Erke.DialogTitle" parent="MaterialAlertDialog.MaterialComponents.Title.Text">
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">0.02</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/text_main</item>
+    </style>
+    <style name="TextAppearance.Erke.DialogBody" parent="MaterialAlertDialog.MaterialComponents.Body.Text">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/text_sub</item>
+        <item name="android:lineSpacingExtra">4dp</item>
+    </style>
+    <style name="Widget.Erke.DialogPrimary" parent="Widget.MaterialComponents.Button">
+        <item name="cornerRadius">12dp</item>
+        <item name="android:minWidth">88dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/card</item>
+        <item name="backgroundTint">@color/primary</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="Widget.Erke.DialogDanger" parent="Widget.Erke.DialogPrimary">
+        <item name="backgroundTint">@color/state_full</item>
+    </style>
+    <style name="Widget.Erke.DialogSecondary" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/text_sub</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">12dp</item>
     </style>
 </resources>

@@ -20,9 +20,10 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
 import com.erke.assistant.R;
 import com.erke.assistant.db.DbHelper;
@@ -90,8 +91,7 @@ public class ActivityDetailActivity extends AppCompatActivity {
         db = DbHelper.get(this);
 
         MaterialToolbar toolbar = findViewById(R.id.detail_toolbar);
-        toolbar.setTitle(name != null && !name.isEmpty() ? name
-                : getString(R.string.detail_title));
+        toolbar.setTitle(R.string.detail_title);
         toolbar.setNavigationOnClickListener(v -> finish());
 
         titleView = findViewById(R.id.detail_title);
@@ -236,8 +236,10 @@ public class ActivityDetailActivity extends AppCompatActivity {
         activity = a;
         titleView.setText(a.name);
         chipView.setText(a.stateLabel());
-        ((GradientDrawable) chipView.getBackground()).setColor(
-                ContextCompat.getColor(this, a.stateColorRes()));
+        int stateColor = ContextCompat.getColor(this, a.stateColorRes());
+        ((GradientDrawable) chipView.getBackground()).setColor(ColorUtils.blendARGB(
+                ContextCompat.getColor(this, R.color.card), stateColor, 0.10f));
+        chipView.setTextColor(stateColor);
 
         rowsContainer.removeAllViews();
         addRow(getString(R.string.label_state), a.stateLabel());
@@ -336,7 +338,7 @@ public class ActivityDetailActivity extends AppCompatActivity {
             items[i] = "提前 " + LEAD_OPTIONS[i] + " 分钟";
         }
         final int[] choice = {2}; // 默认提前 5 分钟
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.reminder_dialog_title)
                 .setSingleChoiceItems(items, choice[0], (d, which) -> choice[0] = which)
                 .setPositiveButton(android.R.string.ok, (d, w) ->
@@ -348,7 +350,7 @@ public class ActivityDetailActivity extends AppCompatActivity {
     private void setReminder(int leadMinutes) {
         if (!androidx.core.app.NotificationManagerCompat.from(this)
                 .areNotificationsEnabled()) {
-            new AlertDialog.Builder(this)
+            new MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.btn_remind)
                     .setMessage(R.string.reminder_need_notify)
                     .setPositiveButton(R.string.btn_go_settings, (d, w) -> {
@@ -362,7 +364,7 @@ public class ActivityDetailActivity extends AppCompatActivity {
             return;
         }
         if (!ReminderScheduler.canScheduleExact(this)) {
-            new AlertDialog.Builder(this)
+            new MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.btn_remind)
                     .setMessage(R.string.reminder_need_permission)
                     .setPositiveButton(R.string.btn_go_settings, (d, w) ->
@@ -395,13 +397,13 @@ public class ActivityDetailActivity extends AppCompatActivity {
 
     private void confirmSignup() {
         if (needsForm()) {
-            new AlertDialog.Builder(this)
+            new MaterialAlertDialogBuilder(this)
                     .setMessage(R.string.signup_need_form)
                     .setPositiveButton(android.R.string.ok, null)
                     .show();
             return;
         }
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.confirm_signup_title)
                 .setMessage(getString(R.string.confirm_signup_message)
                         + "\n" + activity.name)
@@ -446,10 +448,11 @@ public class ActivityDetailActivity extends AppCompatActivity {
     }
 
     private void confirmCancelSignup() {
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this, R.style.ThemeOverlay_Erke_DestructiveDialog)
+                .setIcon(R.drawable.ic_dialog_warning)
                 .setTitle(R.string.confirm_cancel_title)
                 .setMessage(R.string.confirm_cancel_message)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                .setPositiveButton(R.string.visual_confirm_cancel, (d, w) -> {
                     DmClient client = Api.get(this).client();
                     String signUpId = activity.signUpId;
                     Async.call(() -> client.cancel(signUpId), (data, error) -> {

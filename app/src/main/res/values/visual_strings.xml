@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visual_stats_title">成长看得见</string>
+    <string name="visual_stats_subtitle">回顾本学年的每一份收获</string>
+    <string name="visual_login_subtitle">发现校园精彩，记录每一次成长</string>
+    <string name="visual_welcome">欢迎回来</string>
+    <string name="visual_confirm_cancel">确认取消</string>
+</resources>
