@@ -297,15 +297,16 @@ public class ActivityDetailActivity extends AppCompatActivity {
         }
 
         boolean open = Activity.STATE_OPEN.equals(activity.state);
-        // 活动已结束就不再提供取消报名（服务器也会拒绝：2000109）
-        boolean ended = Activity.STATE_ENDED.equals(activity.state)
-                || (activity.actEnd > 0 && now > activity.actEnd);
-        if (activity.joinedByMe && !ended) {
+        // 报名截止后就不能再取消（服务器规则：活动不在报名中不能取消）
+        boolean signupClosed = (activity.signEnd > 0 && now > activity.signEnd)
+                || Activity.STATE_ENDED.equals(activity.state)
+                || Activity.STATE_RUNNING.equals(activity.state);
+        if (activity.joinedByMe && !signupClosed) {
             // 已报名：同一个按钮变「报名中」，再点走取消报名流程
             signupButton.setVisibility(View.VISIBLE);
             signupButton.setText(R.string.btn_signed_state);
             signupButton.setOnClickListener(v -> confirmCancelSignup());
-        } else if (open && !ended) {
+        } else if (open) {
             signupButton.setVisibility(View.VISIBLE);
             signupButton.setText(R.string.btn_start_signup);
             signupButton.setOnClickListener(v -> confirmSignup());

@@ -202,11 +202,11 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
             if (mineMode) {
                 boolean auto = a.isPastAcademicYear();
-                // 已结束（状态已结束或已过活动结束时间）不再提供取消报名
-                boolean timeEnded = a.actEnd > 0
-                        && a.actEnd <= System.currentTimeMillis();
+                // 报名截止（状态报名中以外）不再提供取消报名
                 boolean canCancel = !auto && !a.signUpId.isEmpty()
-                        && !Activity.STATE_ENDED.equals(a.state) && !timeEnded;
+                        && !Activity.STATE_ENDED.equals(a.state)
+                        && !Activity.STATE_RUNNING.equals(a.state)
+                        && !(a.signEnd > 0 && a.signEnd <= System.currentTimeMillis());
                 action2.setVisibility(canCancel ? View.VISIBLE : View.GONE);
                 action2.setText(R.string.btn_cancel_signup);
                 action2.setOnClickListener(canCancel
