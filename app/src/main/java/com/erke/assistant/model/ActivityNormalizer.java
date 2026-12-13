@@ -107,18 +107,24 @@ public final class ActivityNormalizer {
         if (Activity.STATE_OPEN.equals(act.state) && act.quota == 0) {
             act.state = Activity.STATE_FULL;
         }
-        // 服务器状态码/文案有滞后（我的活动列表尤其明显）：
+        // 服务器状态码/文案有滞后（我的活动列表甚至没有报名截止时间字段）：
         // 报名截止已过、或官方文案明说「报名已结束」时，按活动时间改判
         boolean signupClosed = (act.signEnd > 0 && now > act.signEnd)
                 || (act.statusText.contains("报名")
                         && act.statusText.contains("结束"));
         if (signupClosed
                 && (Activity.STATE_OPEN.equals(act.state)
-                || Activity.STATE_FULL.equals(act.state)
-                || Activity.STATE_ENDED.equals(act.state)
-                || Activity.STATE_UNKNOWN.equals(act.state))) {
+                || Activity.STATE_FULL.equals(act.state))) {
             act.state = (act.actEnd > 0 && now <= act.actEnd)
                     ? Activity.STATE_RUNNING : Activity.STATE_ENDED;
+        }
+        // 最终兜底：当前时间还在活动时段内，一律「活动中」；
+        // 结束时间过了才允许显示「已结束」
+        if (act.actStart > 0 && act.actEnd > 0
+                && (Activity.STATE_ENDED.equals(act.state)
+                || Activity.STATE_UNKNOWN.equals(act.state))
+                && now >= act.actStart && now <= act.actEnd) {
+            act.state = Activity.STATE_RUNNING;
         }
 
         act.category = pick(a, "catalog2name", "categoryName", "sourceTypeName", "typeName",

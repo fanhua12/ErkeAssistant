@@ -157,9 +157,24 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
             adapter.setFooterState(ActivityAdapter.FOOTER_LOADING);
         }
         DmClient client = Api.get(requireContext()).client();
-        Async.call(() -> ActivityNormalizer.normalizeList(
-                        ActivityNormalizer.findList(client.activities(target), 0)),
-                (list, error) -> {
+        final android.content.Context ctx = requireContext().getApplicationContext();
+        Async.call(() -> {
+            List<Activity> list = ActivityNormalizer.normalizeList(
+                    ActivityNormalizer.findList(client.activities(target), 0));
+            // 联网结果先合并本地已缓存的详情再上屏：
+            // 避免「缓存完整卡片 → 列表缺字段卡片 → 补拉又填回来」的闪动
+            DbHelper db = DbHelper.get(ctx);
+            for (Activity a : list) {
+                String cached = db.cachedActivity(a.aid);
+                if (cached != null) {
+                    try {
+                        ActivityNormalizer.mergeInto(a, new JSONObject(cached));
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+            return list;
+        }, (list, error) -> {
                     loading = false;
                     if (!isAdded()) {
                         return;
