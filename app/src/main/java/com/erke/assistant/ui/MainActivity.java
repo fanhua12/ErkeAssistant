@@ -11,19 +11,21 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.fragment.app.Fragment;
 
 import com.erke.assistant.R;
 import com.erke.assistant.net.Api;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
-/** 主界面：底部两个页签「活动广场 / 我的活动」。 */
+/** 主界面：底部三个页签「活动广场 / 我的活动 / 统计」。 */
 public class MainActivity extends AppCompatActivity {
 
     private static final int REQ_NOTIFICATION = 1001;
 
     private PlazaFragment plazaFragment;
     private MyActivitiesFragment mineFragment;
+    private StatsFragment statsFragment;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,19 +53,26 @@ public class MainActivity extends AppCompatActivity {
 
         plazaFragment = new PlazaFragment();
         mineFragment = new MyActivitiesFragment();
+        statsFragment = new StatsFragment();
         getSupportFragmentManager().beginTransaction()
                 .add(R.id.fragment_container, mineFragment, "mine")
                 .hide(mineFragment)
+                .add(R.id.fragment_container, statsFragment, "stats")
+                .hide(statsFragment)
                 .add(R.id.fragment_container, plazaFragment, "plaza")
                 .commit();
 
         BottomNavigationView nav = findViewById(R.id.bottom_nav);
         nav.setOnItemSelectedListener(item -> {
-            boolean showPlaza = item.getItemId() == R.id.nav_plaza;
+            int id = item.getItemId();
+            Fragment show = id == R.id.nav_plaza ? plazaFragment
+                    : id == R.id.nav_mine ? mineFragment : statsFragment;
             getSupportFragmentManager().beginTransaction()
                     .setReorderingAllowed(true)
-                    .hide(showPlaza ? mineFragment : plazaFragment)
-                    .show(showPlaza ? plazaFragment : mineFragment)
+                    .hide(plazaFragment)
+                    .hide(mineFragment)
+                    .hide(statsFragment)
+                    .show(show)
                     .commit();
             return true;
         });

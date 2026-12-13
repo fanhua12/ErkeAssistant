@@ -152,7 +152,7 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
     }
 
     /** 我的分数：学时 / 学分 / 诚信等账户余额（称号证书带跳转，不放这里）。 */
-    private static String fetchScoreText(DmClient client) {
+    static String fetchScoreText(DmClient client) {
         try {
             JSONObject home = client.mineHomepage();
             JSONArray accounts = home.optJSONArray("accountList");
@@ -256,6 +256,16 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    @Override
+    public void onQuickJoin(Activity activity) {
+        // 我的活动页没有快速报名按钮
+    }
+
+    @Override
+    public void onCountdownEnd(Activity activity) {
+        // 我的活动页没有倒计时
     }
 
     @Override

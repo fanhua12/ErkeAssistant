@@ -20,7 +20,7 @@ import java.util.Set;
 public class DbHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "erke_assistant.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
 
     private static volatile DbHelper instance;
 
@@ -56,11 +56,20 @@ public class DbHelper extends SQLiteOpenHelper {
                 + "activity_id TEXT PRIMARY KEY,"
                 + "json TEXT NOT NULL,"
                 + "updated_at INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS plaza_cache("
+                + "key TEXT PRIMARY KEY,"
+                + "json TEXT NOT NULL,"
+                + "updated_at INTEGER NOT NULL)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // 后续版本升级在这里加 ALTER TABLE
+        if (oldVersion < 2) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS plaza_cache("
+                    + "key TEXT PRIMARY KEY,"
+                    + "json TEXT NOT NULL,"
+                    + "updated_at INTEGER NOT NULL)");
+        }
     }
 
     // ---------------- 提醒 ----------------
@@ -181,6 +190,28 @@ public class DbHelper extends SQLiteOpenHelper {
         try (Cursor c = getReadableDatabase().query("activity_cache",
                 new String[]{"json"}, "activity_id=?",
                 new String[]{activityId}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                return c.getString(0);
+            }
+        }
+        return null;
+    }
+
+    // ---------------- 广场列表缓存（离线秒开） ----------------
+
+    public void putPlazaCache(String json) {
+        ContentValues v = new ContentValues();
+        v.put("key", "plaza");
+        v.put("json", json);
+        v.put("updated_at", System.currentTimeMillis());
+        getWritableDatabase().insertWithOnConflict("plaza_cache", null, v,
+                SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public String plazaCache() {
+        try (Cursor c = getReadableDatabase().query("plaza_cache",
+                new String[]{"json"}, "key=?",
+                new String[]{"plaza"}, null, null, null)) {
             if (c != null && c.moveToFirst()) {
                 return c.getString(0);
             }

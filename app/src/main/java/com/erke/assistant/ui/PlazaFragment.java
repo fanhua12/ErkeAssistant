@@ -26,6 +26,11 @@ import com.erke.assistant.net.ApiException;
 import com.erke.assistant.net.DmClient;
 import com.erke.assistant.util.Async;
 
+import androidx.appcompat.app.AlertDialog;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -34,9 +39,14 @@ import java.util.Set;
 
 /**
  * 活动广场：全校活动按「未开始报名 / 报名中 / 已结束」三组展示。
- * 下拉刷新拉第 1 页，底部「加载更多」翻页。
+ * 下拉刷新拉第 1 页，底部「加载更多」翻页；列表先出缓存再联网（离线秒开）。
+ * 「未开始报名」的活动会后台补拉详情拿到精确开抢时间，卡片上显示秒级倒计时，
+ * 开抢瞬间按钮自动变为可点的「立即报名」，手动秒抢。
  */
 public class PlazaFragment extends Fragment implements ActivityAdapter.Listener {
+
+    /** 一次补拉详情的上限（有 0.5s 节流，太多会拖慢） */
+    private static final int ENRICH_LIMIT = 25;
 
     private SwipeRefreshLayout swipe;
     private TextView emptyView;
@@ -45,6 +55,8 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
 
     private final List<Activity> all = new ArrayList<>();
     private final Set<String> seen = new HashSet<>();
+    private final Set<String> enriched = new HashSet<>();
+    private boolean enriching = false;
     private String searchQuery = "";
     private int page = 0;
     private boolean loading = false;
@@ -83,7 +95,42 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
         adapter = new ActivityAdapter(this, false);
         list.setAdapter(adapter);
         swipe.setOnRefreshListener(() -> load(true));
+        loadCacheFirst();
         load(true);
+    }
+
+    /** 先用上次缓存的列表渲染，联网结果到达后覆盖：弱网/无网也能立刻看到内容。 */
+    private void loadCacheFirst() {
+        String cached = DbHelper.get(requireContext()).plazaCache();
+        if (cached == null || !all.isEmpty()) {
+            return;
+        }
+        try {
+            JSONArray arr = new JSONArray(cached);
+            for (Activity a : ActivityNormalizer.normalizeList(arr)) {
+                if (seen.add(a.aid)) {
+                    all.add(a);
+                }
+            }
+            render();
+        } catch (Exception ignored) {
+            // 缓存坏了就当没有
+        }
+    }
+
+    private void saveCache() {
+        JSONArray arr = new JSONArray();
+        int n = 0;
+        for (Activity a : all) {
+            if (n++ >= 120 || a.rawJson.isEmpty()) {
+                continue;
+            }
+            try {
+                arr.put(new JSONObject(a.rawJson));
+            } catch (Exception ignored) {
+            }
+        }
+        DbHelper.get(requireContext()).putPlazaCache(arr.toString());
     }
 
     @Override
@@ -142,8 +189,70 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
                     if (list.isEmpty() || added == 0) {
                         noMore = true;
                     }
+                    if (reset) {
+                        enriched.clear();
+                    }
                     render();
+                    saveCache();
+                    enrich();
                 });
+    }
+
+    /**
+     * 列表接口的时间只有日期没有时分，报名精确开抢时间要逐条拉详情。
+     * 只补「未开始报名 / 报名中」且还没拉过的活动，后台串行拉，拉完刷新。
+     */
+    private void enrich() {
+        if (enriching || !isAdded()) {
+            return;
+        }
+        final List<Activity> targets = new ArrayList<>();
+        for (Activity a : all) {
+            if (targets.size() >= ENRICH_LIMIT) {
+                break;
+            }
+            boolean needTime = Activity.STATE_SOON.equals(a.state)
+                    && a.signStart <= 0;
+            boolean needQuota = (Activity.STATE_SOON.equals(a.state)
+                    || Activity.STATE_OPEN.equals(a.state)) && a.quota == -2;
+            if ((needTime || needQuota) && !enriched.contains(a.aid)) {
+                targets.add(a);
+            }
+        }
+        if (targets.isEmpty()) {
+            return;
+        }
+        enriching = true;
+        DmClient client = Api.get(requireContext()).client();
+        DbHelper db = DbHelper.get(requireContext());
+        Async.call(() -> {
+            for (Activity a : targets) {
+                try {
+                    JSONObject det = client.detail(a.aid);
+                    ActivityNormalizer.mergeInto(a, det);
+                    db.cacheActivity(a.aid, det.toString());
+                    enriched.add(a.aid);
+                } catch (Exception e) {
+                    enriched.add(a.aid); // 拉不到也别反复重试
+                    if (e instanceof ApiException
+                            && ((ApiException) e).isAuthExpired()) {
+                        break;
+                    }
+                }
+            }
+            return null;
+        }, (v, error) -> {
+            enriching = false;
+            if (!isAdded()) {
+                return;
+            }
+            if (error instanceof ApiException
+                    && ((ApiException) error).isAuthExpired()) {
+                ((MainActivity) requireActivity()).onSessionExpired();
+                return;
+            }
+            render();
+        });
     }
 
     private void render() {
@@ -182,6 +291,7 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
         appendGroup(rows, getString(R.string.state_open), open);
         appendGroup(rows, getString(R.string.state_ended), ended);
         adapter.setReminderIds(DbHelper.get(requireContext()).reminderIds());
+        adapter.setHighlight(searchQuery);
         adapter.submit(rows);
         adapter.setFooterState(noMore
                 ? ActivityAdapter.FOOTER_DONE : ActivityAdapter.FOOTER_MORE);
@@ -210,6 +320,50 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
     @Override
     public void onCancelClick(Activity activity) {
         // 广场页没有取消报名按钮
+    }
+
+    @Override
+    public void onQuickJoin(Activity activity) {
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.confirm_signup_title)
+                .setMessage(getString(R.string.quick_join_message, activity.name))
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    DmClient client = Api.get(requireContext()).client();
+                    String aid = activity.aid;
+                    Async.call(() -> client.submit(aid, "[]", ""), (data, error) -> {
+                        if (!isAdded()) {
+                            return;
+                        }
+                        if (error != null) {
+                            String msg = error.getMessage() == null
+                                    ? "" : error.getMessage();
+                            if (msg.contains("表单") || msg.contains("填写")
+                                    || msg.contains("验证码")) {
+                                Toast.makeText(requireContext(),
+                                        R.string.quick_join_need_form,
+                                        Toast.LENGTH_LONG).show();
+                                ActivityDetailActivity.open(
+                                        requireContext(), aid, activity.name);
+                            } else {
+                                Toast.makeText(requireContext(),
+                                        "报名失败：" + msg, Toast.LENGTH_LONG).show();
+                            }
+                            return;
+                        }
+                        Toast.makeText(requireContext(),
+                                R.string.signup_success, Toast.LENGTH_SHORT).show();
+                        activity.joinedByMe = true;
+                        load(true);
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    @Override
+    public void onCountdownEnd(Activity activity) {
+        // 有活动到点开抢了，重新分组渲染
+        render();
     }
 
     @Override

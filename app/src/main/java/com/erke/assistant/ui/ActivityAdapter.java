@@ -1,6 +1,9 @@
 package com.erke.assistant.ui;
 
 import android.graphics.drawable.GradientDrawable;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.BackgroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,6 +21,7 @@ import com.erke.assistant.util.Times;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -40,6 +44,12 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         /** 我的活动-已报名：取消报名（服务器操作）。 */
         void onCancelClick(Activity activity);
 
+        /** 广场-报名中：列表上直接报名。 */
+        void onQuickJoin(Activity activity);
+
+        /** 广场-倒计时归零：该活动转为报名中，需要重排分组。 */
+        void onCountdownEnd(Activity activity);
+
         void onLoadMore();
     }
 
@@ -47,6 +57,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private final Listener listener;
     private final boolean mineMode;
     private final Set<String> reminderIds = new HashSet<>();
+    private String highlight = "";
     private int footerState = FOOTER_MORE;
 
     public ActivityAdapter(Listener listener, boolean mineMode) {
@@ -67,6 +78,12 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         if (ids != null) {
             reminderIds.addAll(ids);
         }
+        notifyDataSetChanged();
+    }
+
+    /** 搜索关键词：命中的活动名部分高亮。 */
+    public void setHighlight(String query) {
+        highlight = query == null ? "" : query;
         notifyDataSetChanged();
     }
 
@@ -129,6 +146,14 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         }
     }
 
+    @Override
+    public void onViewRecycled(@NonNull RecyclerView.ViewHolder holder) {
+        super.onViewRecycled(holder);
+        if (holder instanceof ItemVH) {
+            ((ItemVH) holder).stopTicker();
+        }
+    }
+
     private class ItemVH extends RecyclerView.ViewHolder {
         final TextView name;
         final TextView chip;
@@ -138,6 +163,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         final TextView sub2;
         final TextView sub3;
         final Button action2;
+        private Runnable ticker;
 
         ItemVH(View itemView) {
             super(itemView);
@@ -151,8 +177,16 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             action2 = itemView.findViewById(R.id.item_action2);
         }
 
+        void stopTicker() {
+            if (ticker != null) {
+                itemView.removeCallbacks(ticker);
+                ticker = null;
+            }
+        }
+
         void bind(Activity a) {
-            name.setText(a.name);
+            stopTicker();
+            name.setText(highlighted(a.name));
             chip.setText(a.stateLabel());
             bell.setVisibility(!mineMode && reminderIds.contains(a.aid)
                     ? View.VISIBLE : View.GONE);
@@ -194,11 +228,110 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 action2.setText(R.string.btn_cancel_signup);
                 action2.setOnClickListener(canCancel
                         ? v -> listener.onCancelClick(a) : null);
+                if (canCancel) {
+                    tintButton(R.color.state_full);
+                }
             } else {
-                action2.setVisibility(View.GONE);
-                action2.setOnClickListener(null);
+                bindPlazaAction(a);
             }
             itemView.setOnClickListener(v -> listener.onItemClick(a));
+        }
+
+        /** 广场卡片按钮：未开始=倒计时（灰），报名中=立即报名（绿），已满=灰，结束=隐藏。 */
+        void bindPlazaAction(Activity a) {
+            switch (a.state) {
+                case Activity.STATE_SOON: {
+                    action2.setVisibility(View.VISIBLE);
+                    if (a.signStart > 0) {
+                        startTicker(a);
+                    } else {
+                        action2.setText(R.string.waiting_open);
+                        action2.setOnClickListener(null);
+                        tintButton(R.color.state_ended);
+                    }
+                    break;
+                }
+                case Activity.STATE_OPEN: {
+                    action2.setVisibility(View.VISIBLE);
+                    action2.setText(R.string.btn_join_now);
+                    action2.setOnClickListener(v -> listener.onQuickJoin(a));
+                    tintButton(R.color.state_open);
+                    break;
+                }
+                case Activity.STATE_FULL: {
+                    action2.setVisibility(View.VISIBLE);
+                    action2.setText(R.string.state_full);
+                    action2.setOnClickListener(null);
+                    tintButton(R.color.state_ended);
+                    break;
+                }
+                default:
+                    action2.setVisibility(View.GONE);
+                    action2.setOnClickListener(null);
+            }
+        }
+
+        private void tintButton(int colorRes) {
+            action2.setBackgroundTintList(ContextCompat.getColorStateList(
+                    itemView.getContext(), colorRes));
+            action2.setTextColor(0xFFFFFFFF);
+        }
+
+        /** 每秒刷新倒计时；归零后按钮变「立即报名」并通知重排分组。 */
+        private void startTicker(final Activity a) {
+            ticker = new Runnable() {
+                @Override
+                public void run() {
+                    long remain = a.signStart - System.currentTimeMillis();
+                    if (remain <= 0) {
+                        stopTicker();
+                        a.state = Activity.STATE_OPEN;
+                        a.statusRaw = 3;
+                        action2.setText(R.string.btn_join_now);
+                        action2.setOnClickListener(v -> listener.onQuickJoin(a));
+                        tintButton(R.color.state_open);
+                        listener.onCountdownEnd(a);
+                        return;
+                    }
+                    action2.setText(countdownText(remain));
+                    action2.setOnClickListener(null);
+                    tintButton(R.color.state_ended);
+                    itemView.postDelayed(this, 1000);
+                }
+            };
+            ticker.run();
+        }
+
+        private static String countdownText(long remain) {
+            long sec = (remain + 999) / 1000;
+            long d = sec / 86400;
+            long h = sec % 86400 / 3600;
+            long m = sec % 3600 / 60;
+            long s = sec % 60;
+            if (d > 0) {
+                return String.format(Locale.CHINA, "%d天%02d:%02d:%02d", d, h, m, s);
+            }
+            return String.format(Locale.CHINA, "%02d:%02d:%02d", h, m, s);
+        }
+
+        /** 命中搜索词的活动名加黄色底纹高亮。 */
+        private CharSequence highlighted(String text) {
+            if (highlight.isEmpty()) {
+                return text;
+            }
+            String lower = text.toLowerCase(Locale.CHINA);
+            String q = highlight.toLowerCase(Locale.CHINA);
+            int idx = lower.indexOf(q);
+            if (idx < 0) {
+                return text;
+            }
+            SpannableString sp = new SpannableString(text);
+            while (idx >= 0) {
+                sp.setSpan(new BackgroundColorSpan(0x80FFD54F),
+                        idx, idx + q.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                idx = lower.indexOf(q, idx + q.length());
+            }
+            return sp;
         }
     }
 

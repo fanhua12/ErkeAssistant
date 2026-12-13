@@ -134,6 +134,59 @@ public final class ActivityNormalizer {
         return act;
     }
 
+    /**
+     * 把详情接口的数据合并回列表条目：列表接口时间只有日期没有时分，
+     * 详情接口才有精确时间和名额，取到后覆盖（0/-2 表示详情也没给，保留原值）。
+     */
+    public static void mergeInto(Activity base, JSONObject detail) {
+        Activity d = normalize(detail);
+        if (d.signStart > 0) {
+            base.signStart = d.signStart;
+        }
+        if (d.signEnd > 0) {
+            base.signEnd = d.signEnd;
+        }
+        if (d.actStart > 0) {
+            base.actStart = d.actStart;
+        }
+        if (d.actEnd > 0) {
+            base.actEnd = d.actEnd;
+        }
+        if (d.quota > -2) {
+            base.quota = d.quota;
+            base.joined = d.joined > 0 ? d.joined : base.joined;
+            base.capacity = d.capacity;
+        }
+        if (!d.category.isEmpty()) {
+            base.category = d.category;
+        }
+        if (!d.level.isEmpty()) {
+            base.level = d.level;
+        }
+        if (!d.organizer.isEmpty()) {
+            base.organizer = d.organizer;
+        }
+        if (!d.place.isEmpty()) {
+            base.place = d.place;
+        }
+        if (!d.credit.isEmpty()) {
+            base.credit = d.credit;
+        }
+        if (!d.joinTip.isEmpty()) {
+            base.joinTip = d.joinTip;
+        }
+        base.canJoin = d.canJoin;
+        base.recorded = d.recorded || base.recorded;
+        base.signedIn = d.signedIn || base.signedIn;
+        if (base.statusRaw < 0 && d.statusRaw >= 0) {
+            base.statusRaw = d.statusRaw;
+        }
+        if (Activity.STATE_UNKNOWN.equals(base.state)
+                && !Activity.STATE_UNKNOWN.equals(d.state)) {
+            base.state = d.state;
+        }
+    }
+
     /** 在任意嵌套响应里找「看起来像活动数组」的 list。 */
     public static JSONArray findList(Object obj, int depth) {
         if (depth > 4 || obj == null) {

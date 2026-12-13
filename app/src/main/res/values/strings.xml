@@ -17,6 +17,8 @@
     <string name="btn_remind">提醒我报名</string>
     <string name="btn_reminded">已设提醒</string>
     <string name="btn_signup">立即报名</string>
+    <string name="btn_join_now">立即报名</string>
+    <string name="waiting_open">待开抢</string>
     <string name="btn_cancel_signup">取消报名</string>
     <string name="btn_cancel_remind">取消提醒</string>
 
@@ -75,4 +77,15 @@
     <string name="notification_channel_reminder">报名提醒</string>
     <string name="reminder_notify_title">报名即将开始</string>
     <string name="notify_action_signup">立即报名</string>
+
+    <string name="tab_stats">统计</string>
+    <string name="stats_loading">正在汇总你的活动数据…</string>
+    <string name="stats_score_title">我的分数</string>
+    <string name="stats_overview_title">本学年概览</string>
+    <string name="stats_category_title">分类分布（本学年已报名）</string>
+    <string name="stats_conflict_title">活动时间冲突</string>
+    <string name="stats_no_conflict">没有发现时间冲突的活动</string>
+    <string name="stats_conflict_hint">以下活动两两时间重叠，注意别漏签到：</string>
+    <string name="quick_join_message">确定要报名《%s》吗？</string>
+    <string name="quick_join_need_form">这个活动需要填写额外信息，已为你打开详情页</string>
 </resources>
