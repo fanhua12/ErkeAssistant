@@ -23,6 +23,9 @@ import com.erke.assistant.net.ApiException;
 import com.erke.assistant.net.DmClient;
 import com.erke.assistant.util.Async;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -40,6 +43,7 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
 
     private SwipeRefreshLayout swipe;
     private TextView emptyView;
+    private TextView scoreBar;
     private ActivityAdapter adapter;
 
     private List<Activity> all = new ArrayList<>();
@@ -58,6 +62,7 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         swipe = view.findViewById(R.id.swipe);
         emptyView = view.findViewById(R.id.empty_text);
+        scoreBar = view.findViewById(R.id.mine_score_bar);
         RecyclerView list = view.findViewById(R.id.list);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new ActivityAdapter(this, true);
@@ -74,7 +79,7 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
         swipe.setRefreshing(true);
         DmClient client = Api.get(requireContext()).client();
         Async.call(() -> {
-            List<Activity> out = new ArrayList<>();
+            LoadResult r = new LoadResult();
             Set<String> seen = new HashSet<>();
             for (int p = 1; p <= MAX_PAGES; p++) {
                 List<Activity> pageList = ActivityNormalizer.normalizeList(
@@ -85,7 +90,7 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
                 int added = 0;
                 for (Activity a : pageList) {
                     if (seen.add(a.aid)) {
-                        out.add(a);
+                        r.list.add(a);
                         added++;
                     }
                 }
@@ -93,8 +98,9 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
                     break; // 这一页全是重复，说明翻到底了
                 }
             }
-            return out;
-        }, (list, error) -> {
+            r.scoreText = fetchScoreText(client);
+            return r;
+        }, (r, error) -> {
             loading = false;
             if (!isAdded()) {
                 return;
@@ -110,11 +116,58 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
                 }
                 return;
             }
-            all = list;
+            all = r.list;
+            if (r.scoreText.isEmpty()) {
+                scoreBar.setVisibility(View.GONE);
+            } else {
+                scoreBar.setVisibility(View.VISIBLE);
+                scoreBar.setText(getString(R.string.my_score) + r.scoreText);
+            }
             completedIds = DbHelper.get(requireContext()).completedIds();
             adapter.setCompletedIds(completedIds);
             render();
         });
+    }
+
+    /** 我的分数：学时 / 学分 / 诚信等账户余额（称号证书带跳转，不放这里）。 */
+    private static String fetchScoreText(DmClient client) {
+        try {
+            JSONObject home = client.mineHomepage();
+            JSONArray accounts = home.optJSONArray("accountList");
+            if (accounts == null) {
+                return "";
+            }
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < accounts.length(); i++) {
+                JSONObject acc = accounts.optJSONObject(i);
+                if (acc == null) {
+                    continue;
+                }
+                String type = ActivityNormalizer.pick(acc, "type");
+                if (!"1".equals(type) && !"2".equals(type)) {
+                    continue;
+                }
+                String name = ActivityNormalizer.pick(acc,
+                        "accountTypeSchoolName", "accountTypeName");
+                String money = ActivityNormalizer.fmtNum(
+                        ActivityNormalizer.pick(acc, "accountMoney"));
+                if (name.isEmpty() || money.isEmpty()) {
+                    continue;
+                }
+                if (sb.length() > 0) {
+                    sb.append(" · ");
+                }
+                sb.append(name).append(" ").append(money);
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static class LoadResult {
+        final List<Activity> list = new ArrayList<>();
+        String scoreText = "";
     }
 
     private void render() {

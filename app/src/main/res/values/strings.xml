@@ -27,6 +27,7 @@
 
     <string name="mine_signed_up">已报名</string>
     <string name="mine_completed">已完成</string>
+    <string name="my_score">我的分数：</string>
     <string name="mark_completed">标为已完成</string>
     <string name="undo_completed">撤销</string>
     <string name="mark_tip">已标为已完成（仅本机记录）</string>

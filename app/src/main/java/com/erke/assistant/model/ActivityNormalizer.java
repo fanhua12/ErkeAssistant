@@ -94,10 +94,15 @@ public final class ActivityNormalizer {
         act.category = pick(a, "catalog2name", "categoryName", "sourceTypeName", "typeName",
                 "activityTypeName", "classifyName");
         act.level = pick(a, "level", "activityLevel", "levelName");
+        // 级别字段可能是数字码，优先用 levelText
+        String levelText = pick(a, "levelText");
+        if (!levelText.isEmpty()) {
+            act.level = levelText;
+        }
         act.organizer = pick(a, "schoolname", "createUnitName", "organizer", "unitName",
                 "publishUnitName", "departmentName");
         act.place = pick(a, "address", "place", "location", "venue");
-        act.credit = pick(a, "credit", "score", "creditScore", "integral");
+        act.credit = pickCredit(a);
         act.joinTip = pick(a, "joinTip", "signUpTip", "tip");
 
         act.canJoin = "true".equalsIgnoreCase(pick(a, "canJoin"));
@@ -169,6 +174,64 @@ public final class ActivityNormalizer {
             }
         }
         return out;
+    }
+
+    /**
+     * 活动学分/积分：优先 specialList 分档学分（如 初赛1分/700人、决赛2分/100人），
+     * 其次列表的 maxScore（如「2学分」），最后 score 等字段（0 视为无）。
+     */
+    public static String pickCredit(JSONObject a) {
+        JSONArray special = a.optJSONArray("specialList");
+        if (special != null && special.length() > 0) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < special.length(); i++) {
+                JSONObject s = special.optJSONObject(i);
+                if (s == null) {
+                    continue;
+                }
+                String unit = fmtNum(pick(s, "unitcount"));
+                String name = pick(s, "name", "accountTypeName");
+                String max = pick(s, "maxprovidecount");
+                if (unit.isEmpty() && name.isEmpty()) {
+                    continue;
+                }
+                if (sb.length() > 0) {
+                    sb.append("；");
+                }
+                sb.append(unit).append(" ").append(name);
+                if (!max.isEmpty() && !"0".equals(max)) {
+                    sb.append("(限").append(max).append("人)");
+                }
+            }
+            if (sb.length() > 0) {
+                return sb.toString();
+            }
+        }
+        String maxScore = pick(a, "maxScore");
+        if (!maxScore.isEmpty()) {
+            return maxScore;
+        }
+        String sc = pick(a, "credit", "score", "creditScore", "integral");
+        if (!sc.isEmpty() && !"0".equals(sc) && !"0.0".equals(sc)) {
+            return sc;
+        }
+        return "";
+    }
+
+    /** "1.00" -> "1"，"31.6" -> "31.6"，非数字原样返回。 */
+    public static String fmtNum(String v) {
+        if (v == null || v.isEmpty()) {
+            return "";
+        }
+        try {
+            double d = Double.parseDouble(v);
+            if (d == Math.rint(d)) {
+                return String.valueOf((long) d);
+            }
+            return String.valueOf(d);
+        } catch (NumberFormatException e) {
+            return v;
+        }
     }
 
     /** 按候选名取第一个非空值（大小写不敏感）。 */

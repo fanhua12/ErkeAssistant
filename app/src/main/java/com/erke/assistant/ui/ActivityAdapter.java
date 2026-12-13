@@ -150,7 +150,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             GradientDrawable bg = (GradientDrawable) chip.getBackground();
             bg.setColor(ContextCompat.getColor(itemView.getContext(), a.stateColorRes()));
 
-            sub1.setText(joinNonEmpty(" · ", a.organizer, a.category, a.level));
+            sub1.setText(joinNonEmpty(" · ", a.organizer, a.category, a.level, a.credit));
             sub1.setVisibility(sub1.getText().length() == 0 ? View.GONE : View.VISIBLE);
             sub2.setText("报名：" + Times.range(a.signStart, a.signEnd));
             sub3.setText(quotaLine(a));
