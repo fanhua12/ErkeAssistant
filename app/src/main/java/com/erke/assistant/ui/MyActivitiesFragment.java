@@ -22,6 +22,7 @@ import com.erke.assistant.net.Api;
 import com.erke.assistant.net.ApiException;
 import com.erke.assistant.net.DmClient;
 import com.erke.assistant.util.Async;
+import com.google.android.material.tabs.TabLayout;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -44,11 +45,14 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
     private SwipeRefreshLayout swipe;
     private TextView emptyView;
     private TextView scoreBar;
+    private TabLayout tabs;
     private ActivityAdapter adapter;
 
     private List<Activity> all = new ArrayList<>();
     private Set<String> completedIds = new HashSet<>();
     private boolean loading = false;
+    /** 0=已报名 1=已完成 */
+    private int currentTab = 0;
 
     @Nullable
     @Override
@@ -63,6 +67,24 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
         swipe = view.findViewById(R.id.swipe);
         emptyView = view.findViewById(R.id.empty_text);
         scoreBar = view.findViewById(R.id.mine_score_bar);
+        tabs = view.findViewById(R.id.mine_tabs);
+        tabs.addTab(tabs.newTab());
+        tabs.addTab(tabs.newTab());
+        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                currentTab = tab.getPosition();
+                render();
+            }
+
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+            }
+
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
+            }
+        });
         RecyclerView list = view.findViewById(R.id.list);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new ActivityAdapter(this, true);
@@ -180,19 +202,18 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
                 joined.add(a);
             }
         }
-        List<Object> rows = new ArrayList<>();
-        if (!joined.isEmpty()) {
-            rows.add(String.format(Locale.CHINA, "%s（%d）",
-                    getString(R.string.mine_signed_up), joined.size()));
-            rows.addAll(joined);
-        }
-        if (!done.isEmpty()) {
-            rows.add(String.format(Locale.CHINA, "%s（%d）",
-                    getString(R.string.mine_completed), done.size()));
-            rows.addAll(done);
-        }
+        // 顶部左右页签切换，避免两栏上下堆叠翻太久
+        tabs.getTabAt(0).setText(String.format(Locale.CHINA, "%s（%d）",
+                getString(R.string.mine_signed_up), joined.size()));
+        tabs.getTabAt(1).setText(String.format(Locale.CHINA, "%s（%d）",
+                getString(R.string.mine_completed), done.size()));
+
+        List<Activity> show = currentTab == 0 ? joined : done;
+        List<Object> rows = new ArrayList<>(show);
         adapter.submit(rows);
-        emptyView.setVisibility(all.isEmpty() ? View.VISIBLE : View.GONE);
+        emptyView.setText(currentTab == 0
+                ? R.string.empty_mine : R.string.empty_mine_done);
+        emptyView.setVisibility(show.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     @Override
