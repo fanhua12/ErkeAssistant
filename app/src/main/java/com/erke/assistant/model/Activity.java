@@ -36,6 +36,10 @@ public class Activity {
     public boolean canJoin;
     public boolean canCancel;
     public boolean joinedByMe;
+    /** 已发分（recordflag=1） */
+    public boolean recorded;
+    /** 已签到（signinFlag=true 或 buttonList 含 3） */
+    public boolean signedIn;
     public String signUpId = "";
     public String shareUrl = "";
 
@@ -97,5 +101,27 @@ public class Activity {
         cal.clear();
         cal.set(year, Calendar.SEPTEMBER, 1, 0, 0, 0);
         return ref < cal.getTimeInMillis();
+    }
+
+    /** 已结束/已完结的活动才显示签到发分状态标签。 */
+    public boolean showFinishTag() {
+        return STATE_ENDED.equals(state) || STATE_UNKNOWN.equals(state)
+                || isPastAcademicYear();
+    }
+
+    /** 完成状态标签文案：已发分 > 已签到 > 未签到。 */
+    public String finishTag() {
+        if (recorded) {
+            return "已发分";
+        }
+        return signedIn ? "已签到" : "未签到";
+    }
+
+    /** 完成状态标签颜色。 */
+    public int finishTagColorRes() {
+        if (recorded) {
+            return R.color.state_open;
+        }
+        return signedIn ? R.color.state_running : R.color.state_ended;
     }
 }

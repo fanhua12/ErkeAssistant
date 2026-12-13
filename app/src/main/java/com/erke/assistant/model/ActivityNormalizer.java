@@ -120,6 +120,9 @@ public final class ActivityNormalizer {
         act.canJoin = "true".equalsIgnoreCase(pick(a, "canJoin"));
         act.canCancel = "true".equalsIgnoreCase(pick(a, "cancel", "joinCanCancel"));
         act.signUpId = pick(a, "signUpId", "signupId");
+        act.recorded = "1".equals(pick(a, "recordflag", "recordFlag"));
+        act.signedIn = "true".equalsIgnoreCase(pick(a, "signinFlag"))
+                || buttonListContains(a, 3);
         // 详情接口在没报名时也会返回 injoin=true，不能信；只看 signUpId
         act.joinedByMe = !act.signUpId.isEmpty() && !"0".equals(act.signUpId)
                 && !"null".equalsIgnoreCase(act.signUpId);
@@ -186,6 +189,20 @@ public final class ActivityNormalizer {
             }
         }
         return out;
+    }
+
+    /** buttonList 是数字码数组（如 [1,2,3]），判断是否含某个码。 */
+    private static boolean buttonListContains(JSONObject a, int code) {
+        JSONArray arr = a.optJSONArray("buttonList");
+        if (arr == null) {
+            return false;
+        }
+        for (int i = 0; i < arr.length(); i++) {
+            if (arr.optInt(i, -1) == code) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -48,6 +48,20 @@
                 android:textColor="#FFFFFF"
                 android:textSize="11sp" />
 
+            <TextView
+                android:id="@+id/item_tag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_chip"
+                android:paddingStart="10dp"
+                android:paddingTop="3dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="3dp"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
             <ImageView
                 android:id="@+id/item_bell"
                 android:layout_width="16dp"

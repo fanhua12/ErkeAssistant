@@ -142,6 +142,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private class ItemVH extends RecyclerView.ViewHolder {
         final TextView name;
         final TextView chip;
+        final TextView tag;
         final View bell;
         final TextView sub1;
         final TextView sub2;
@@ -153,6 +154,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             super(itemView);
             name = itemView.findViewById(R.id.item_name);
             chip = itemView.findViewById(R.id.item_chip);
+            tag = itemView.findViewById(R.id.item_tag);
             bell = itemView.findViewById(R.id.item_bell);
             sub1 = itemView.findViewById(R.id.item_sub1);
             sub2 = itemView.findViewById(R.id.item_sub2);
@@ -166,6 +168,15 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             chip.setText(a.stateLabel());
             bell.setVisibility(!mineMode && reminderIds.contains(a.aid)
                     ? View.VISIBLE : View.GONE);
+            if (mineMode && a.showFinishTag()) {
+                tag.setVisibility(View.VISIBLE);
+                tag.setText(a.finishTag());
+                ((GradientDrawable) tag.getBackground()).setColor(
+                        ContextCompat.getColor(itemView.getContext(),
+                                a.finishTagColorRes()));
+            } else {
+                tag.setVisibility(View.GONE);
+            }
             GradientDrawable bg = (GradientDrawable) chip.getBackground();
             bg.setColor(ContextCompat.getColor(itemView.getContext(), a.stateColorRes()));
 
