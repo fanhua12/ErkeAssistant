@@ -71,6 +71,22 @@
     <style name="ShapeAppearance.Erke.Pill" parent="ShapeAppearance.MaterialComponents.SmallComponent">
         <item name="cornerSize">50%</item>
     </style>
+    <style name="ThemeOverlay.Erke.ToolbarPopup" parent="ThemeOverlay.AppCompat">
+        <item name="actionOverflowMenuStyle">@style/Widget.Erke.OverflowMenu</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.Erke.PopupAction</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.Erke.PopupAction</item>
+        <item name="listPreferredItemHeightSmall">48dp</item>
+        <item name="colorControlHighlight">@color/primary_soft</item>
+    </style>
+    <style name="Widget.Erke.OverflowMenu" parent="Widget.AppCompat.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/bg_popup_menu</item>
+        <item name="android:popupElevation">6dp</item>
+    </style>
+    <style name="TextAppearance.Erke.PopupAction" parent="TextAppearance.AppCompat.Widget.PopupMenu.Large">
+        <item name="android:textColor">@color/state_full</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
     <style name="ThemeOverlay.Erke.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
         <item name="colorSurface">@color/card</item>
         <item name="colorOnSurface">@color/text_main</item>

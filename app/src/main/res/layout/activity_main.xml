@@ -20,7 +20,8 @@
         app:titleTextColor="@color/text_main"
         app:titleTextAppearance="@style/ToolbarTitle"
         app:subtitleTextColor="@color/text_sub"
-        app:subtitleTextAppearance="@style/ToolbarSubtitle" />
+        app:subtitleTextAppearance="@style/ToolbarSubtitle"
+        app:popupTheme="@style/ThemeOverlay.Erke.ToolbarPopup" />
     <FrameLayout
         android:id="@+id/fragment_container"
         android:layout_width="match_parent"

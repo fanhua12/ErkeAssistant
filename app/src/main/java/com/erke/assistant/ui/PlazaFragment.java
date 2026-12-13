@@ -258,7 +258,7 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
                     db.cacheActivity(a.aid, det.toString());
                     enriched.add(a.aid);
                     n++;
-                    if (n % 3 == 0) {
+                    if (n % 3 == 0 && isAdded()) {
                         // 边拉边刷：拿到精确时间就立刻出倒计时，不等整批
                         main.post(this::render);
                     }
@@ -287,6 +287,10 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
     }
 
     private void render() {
+        // 后台分批补拉会在任意时刻 post 到这里；页面已销毁时直接丢弃这次刷新
+        if (!isAdded()) {
+            return;
+        }
         // 搜索：在已加载的活动里即时过滤（服务器列表接口不支持搜索参数）
         List<Activity> source = all;
         if (!searchQuery.isEmpty()) {
