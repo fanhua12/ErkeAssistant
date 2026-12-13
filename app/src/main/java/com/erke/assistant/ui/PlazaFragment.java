@@ -1,9 +1,12 @@
 package com.erke.assistant.ui;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -25,6 +28,7 @@ import com.erke.assistant.util.Async;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -35,10 +39,12 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
 
     private SwipeRefreshLayout swipe;
     private TextView emptyView;
+    private EditText searchEdit;
     private ActivityAdapter adapter;
 
     private final List<Activity> all = new ArrayList<>();
     private final Set<String> seen = new HashSet<>();
+    private String searchQuery = "";
     private int page = 0;
     private boolean loading = false;
     private boolean noMore = false;
@@ -55,6 +61,22 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         swipe = view.findViewById(R.id.swipe);
         emptyView = view.findViewById(R.id.empty_text);
+        searchEdit = view.findViewById(R.id.search_edit);
+        searchEdit.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                searchQuery = s.toString().trim();
+                render();
+            }
+        });
         RecyclerView list = view.findViewById(R.id.list);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new ActivityAdapter(this, false);
@@ -115,10 +137,24 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
     }
 
     private void render() {
+        // 搜索：在已加载的活动里即时过滤（服务器列表接口不支持搜索参数）
+        List<Activity> source = all;
+        if (!searchQuery.isEmpty()) {
+            String q = searchQuery.toLowerCase(Locale.CHINA);
+            source = new ArrayList<>();
+            for (Activity a : all) {
+                String hay = (a.name + " " + a.organizer + " " + a.category
+                        + " " + a.place).toLowerCase(Locale.CHINA);
+                if (hay.contains(q)) {
+                    source.add(a);
+                }
+            }
+        }
+
         List<Activity> soon = new ArrayList<>();
         List<Activity> open = new ArrayList<>();
         List<Activity> ended = new ArrayList<>();
-        for (Activity a : all) {
+        for (Activity a : source) {
             switch (a.state) {
                 case Activity.STATE_SOON:
                     soon.add(a);
@@ -138,14 +174,20 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
         adapter.submit(rows);
         adapter.setFooterState(noMore
                 ? ActivityAdapter.FOOTER_DONE : ActivityAdapter.FOOTER_MORE);
-        emptyView.setVisibility(all.isEmpty() ? View.VISIBLE : View.GONE);
+        if (source.isEmpty()) {
+            emptyView.setText(searchQuery.isEmpty()
+                    ? R.string.empty_plaza : R.string.empty_search);
+            emptyView.setVisibility(View.VISIBLE);
+        } else {
+            emptyView.setVisibility(View.GONE);
+        }
     }
 
-    private static void appendGroup(List<Object> rows, String title, List<Activity> group) {
+    private void appendGroup(List<Object> rows, String title, List<Activity> group) {
         if (group.isEmpty()) {
             return;
         }
-        rows.add(title);
+        rows.add(String.format(Locale.CHINA, "%s（%d）", title, group.size()));
         rows.addAll(group);
     }
 

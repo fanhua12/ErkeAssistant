@@ -2,6 +2,7 @@
     <string name="app_name">二课助手</string>
     <string name="tab_plaza">活动广场</string>
     <string name="tab_mine">我的活动</string>
+    <string name="hint_search">搜索活动名称 / 主办方 / 地点</string>
 
     <string name="login_title">登录到梦空间账号</string>
     <string name="hint_account">手机号 / 账号</string>
@@ -37,6 +38,7 @@
     <string name="loading">加载中…</string>
     <string name="no_more">没有更多了</string>
     <string name="empty_plaza">还没拉到活动，下拉刷新试试</string>
+    <string name="empty_search">没找到匹配的活动。搜索范围是已加载的活动，点底部「加载更多」可扩大范围。</string>
     <string name="empty_mine">还没有报名过活动</string>
     <string name="empty_mine_done">还没有标记已完成的活动</string>
 
