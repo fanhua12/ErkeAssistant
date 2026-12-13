@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.erke.assistant.R;
+import com.erke.assistant.db.DbHelper;
 import com.erke.assistant.model.Activity;
 import com.erke.assistant.model.ActivityNormalizer;
 import com.erke.assistant.net.Api;
@@ -83,6 +84,15 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
         list.setAdapter(adapter);
         swipe.setOnRefreshListener(() -> load(true));
         load(true);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // 从详情页设完提醒回来，刷新铃铛角标
+        if (adapter != null && isAdded()) {
+            adapter.setReminderIds(DbHelper.get(requireContext()).reminderIds());
+        }
     }
 
     private void load(boolean reset) {
@@ -171,6 +181,7 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
         appendGroup(rows, getString(R.string.state_soon), soon);
         appendGroup(rows, getString(R.string.state_open), open);
         appendGroup(rows, getString(R.string.state_ended), ended);
+        adapter.setReminderIds(DbHelper.get(requireContext()).reminderIds());
         adapter.submit(rows);
         adapter.setFooterState(noMore
                 ? ActivityAdapter.FOOTER_DONE : ActivityAdapter.FOOTER_MORE);

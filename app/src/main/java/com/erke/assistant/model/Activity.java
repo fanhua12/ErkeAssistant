@@ -26,6 +26,8 @@ public class Activity {
 
     public String category = "";
     public String level = "";
+    /** 接口自带的状态文案（如「已结束」「进行中」），状态码不认识时用它兜底 */
+    public String statusText = "";
     public String organizer = "";
     public String place = "";
     public String credit = "";
@@ -53,7 +55,7 @@ public class Activity {
             case STATE_FULL:    return "已满员";
             case STATE_RUNNING: return "进行中";
             case STATE_ENDED:   return "已结束";
-            default:            return "未知";
+            default:            return statusText.isEmpty() ? "已结束" : statusText;
         }
     }
 

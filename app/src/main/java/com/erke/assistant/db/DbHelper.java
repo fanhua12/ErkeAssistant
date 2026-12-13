@@ -119,6 +119,15 @@ public class DbHelper extends SQLiteOpenHelper {
         public int leadMinutes;
     }
 
+    /** 所有已设提醒的活动 id（列表角标用）。 */
+    public Set<String> reminderIds() {
+        Set<String> ids = new HashSet<>();
+        for (Reminder r : allReminders()) {
+            ids.add(r.activityId);
+        }
+        return ids;
+    }
+
     // ---------------- 已完成标记 ----------------
 
     public void markCompleted(String activityId, String name) {

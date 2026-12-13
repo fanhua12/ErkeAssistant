@@ -46,6 +46,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private final Listener listener;
     private final boolean mineMode;
     private final Set<String> completedIds = new HashSet<>();
+    private final Set<String> reminderIds = new HashSet<>();
     private int footerState = FOOTER_MORE;
 
     public ActivityAdapter(Listener listener, boolean mineMode) {
@@ -65,6 +66,15 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         if (ids != null) {
             completedIds.addAll(ids);
         }
+    }
+
+    /** 已设置报名提醒的活动 id，列表上显示小铃铛。 */
+    public void setReminderIds(Set<String> ids) {
+        reminderIds.clear();
+        if (ids != null) {
+            reminderIds.addAll(ids);
+        }
+        notifyDataSetChanged();
     }
 
     public void setFooterState(int state) {
@@ -129,6 +139,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private class ItemVH extends RecyclerView.ViewHolder {
         final TextView name;
         final TextView chip;
+        final View bell;
         final TextView sub1;
         final TextView sub2;
         final TextView sub3;
@@ -138,6 +149,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             super(itemView);
             name = itemView.findViewById(R.id.item_name);
             chip = itemView.findViewById(R.id.item_chip);
+            bell = itemView.findViewById(R.id.item_bell);
             sub1 = itemView.findViewById(R.id.item_sub1);
             sub2 = itemView.findViewById(R.id.item_sub2);
             sub3 = itemView.findViewById(R.id.item_sub3);
@@ -147,6 +159,8 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         void bind(Activity a) {
             name.setText(a.name);
             chip.setText(a.stateLabel());
+            bell.setVisibility(!mineMode && reminderIds.contains(a.aid)
+                    ? View.VISIBLE : View.GONE);
             GradientDrawable bg = (GradientDrawable) chip.getBackground();
             bg.setColor(ContextCompat.getColor(itemView.getContext(), a.stateColorRes()));
 
