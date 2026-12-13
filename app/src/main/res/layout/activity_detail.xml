@@ -95,31 +95,6 @@
                     android:lineSpacingExtra="4dp"
                     android:textColor="@color/text_main"
                     android:textSize="13sp" />
-
-                <Button
-                    android:id="@+id/btn_raw"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/detail_raw_show"
-                    android:textSize="12sp" />
-
-                <HorizontalScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:fillViewport="true">
-
-                    <TextView
-                        android:id="@+id/detail_raw"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="monospace"
-                        android:textColor="@color/text_sub"
-                        android:textIsSelectable="true"
-                        android:textSize="11sp"
-                        android:visibility="gone" />
-                </HorizontalScrollView>
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

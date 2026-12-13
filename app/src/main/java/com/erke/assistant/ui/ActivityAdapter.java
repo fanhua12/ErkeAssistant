@@ -152,7 +152,16 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
             sub1.setText(joinNonEmpty(" · ", a.organizer, a.category, a.level, a.credit));
             sub1.setVisibility(sub1.getText().length() == 0 ? View.GONE : View.VISIBLE);
-            sub2.setText("报名：" + Times.range(a.signStart, a.signEnd));
+            String timeLine;
+            if (a.signStart > 0 || a.signEnd > 0) {
+                timeLine = "报名：" + Times.range(a.signStart, a.signEnd);
+            } else if (a.actStart > 0 || a.actEnd > 0) {
+                timeLine = "活动：" + Times.range(a.actStart, a.actEnd);
+            } else {
+                timeLine = "";
+            }
+            sub2.setText(timeLine);
+            sub2.setVisibility(timeLine.isEmpty() ? View.GONE : View.VISIBLE);
             sub3.setText(quotaLine(a));
             sub3.setVisibility(sub3.getText().length() == 0 ? View.GONE : View.VISIBLE);
 

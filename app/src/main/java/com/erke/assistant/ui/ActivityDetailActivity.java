@@ -69,8 +69,6 @@ public class ActivityDetailActivity extends AppCompatActivity {
     private LinearLayout rowsContainer;
     private TextView descTitle;
     private TextView descView;
-    private Button rawToggle;
-    private TextView rawView;
     private Button remindButton;
     private Button signupButton;
     private Button cancelSignupButton;
@@ -101,18 +99,9 @@ public class ActivityDetailActivity extends AppCompatActivity {
         rowsContainer = findViewById(R.id.detail_rows);
         descTitle = findViewById(R.id.detail_desc_title);
         descView = findViewById(R.id.detail_desc);
-        rawToggle = findViewById(R.id.btn_raw);
-        rawView = findViewById(R.id.detail_raw);
         remindButton = findViewById(R.id.btn_remind);
         signupButton = findViewById(R.id.btn_signup);
         cancelSignupButton = findViewById(R.id.btn_cancel_signup);
-
-        rawToggle.setOnClickListener(v -> {
-            boolean show = rawView.getVisibility() != View.VISIBLE;
-            rawView.setVisibility(show ? View.VISIBLE : View.GONE);
-            rawToggle.setText(show ? R.string.detail_raw_hide
-                    : R.string.detail_raw_show);
-        });
 
         // 先展示本地缓存（秒开），再联网拉最新数据
         String cached = db.cachedActivity(activityId);
@@ -205,12 +194,6 @@ public class ActivityDetailActivity extends AppCompatActivity {
         descView.setVisibility(hasDesc ? View.VISIBLE : View.GONE);
         if (hasDesc) {
             descView.setText(Html.fromHtml(desc, Html.FROM_HTML_MODE_COMPACT));
-        }
-
-        try {
-            rawView.setText(new JSONObject(a.rawJson).toString(2));
-        } catch (Exception e) {
-            rawView.setText(a.rawJson);
         }
 
         updateButtons();
@@ -396,7 +379,35 @@ public class ActivityDetailActivity extends AppCompatActivity {
         TextView valueView = row.findViewById(R.id.detail_value);
         valueView.setText(value.trim());
         linkifyQq(valueView);
+        if (getString(R.string.label_share).equals(label)) {
+            makeCopyLink(valueView, value.trim());
+        }
         rowsContainer.addView(row);
+    }
+
+    /** 整行可点：复制活动分享链接。 */
+    private void makeCopyLink(TextView tv, final String text) {
+        SpannableString sp = new SpannableString(tv.getText());
+        sp.setSpan(new ClickableSpan() {
+            @Override
+            public void onClick(View widget) {
+                ClipboardManager cm = (ClipboardManager)
+                        getSystemService(CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(ClipData.newPlainText("活动链接", text));
+                Toast.makeText(ActivityDetailActivity.this,
+                        R.string.copied_link, Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void updateDrawState(TextPaint ds) {
+                ds.setColor(ContextCompat.getColor(
+                        ActivityDetailActivity.this, R.color.accent));
+                ds.setUnderlineText(true);
+            }
+        }, 0, sp.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        tv.setTextIsSelectable(false);
+        tv.setText(sp);
+        tv.setMovementMethod(LinkMovementMethod.getInstance());
     }
 
     /** 匹配「qq / 群」后面的 5-12 位群号，点按复制到剪贴板。 */

@@ -55,6 +55,7 @@
     <string name="label_jointip">报名提示</string>
     <string name="label_share">分享链接</string>
     <string name="label_desc">活动简介</string>
+    <string name="copied_link">已复制活动链接</string>
     <string name="detail_raw_show">展开原始数据</string>
     <string name="detail_raw_hide">收起原始数据</string>
 

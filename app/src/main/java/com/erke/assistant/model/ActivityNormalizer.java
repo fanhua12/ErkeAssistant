@@ -9,6 +9,8 @@ import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 活动归一化：各接口返回字段名不统一，用多候选名容错提取。
@@ -52,11 +54,11 @@ public final class ActivityNormalizer {
         act.signStart = parseTime(pick(a, "joinstartdate", "signupStartTime", "signStartTime",
                 "applyStartTime", "enrollStartTime", "registrationStartTime", "joinStartDate"));
         act.signEnd = parseTime(pick(a, "joinenddate", "signupEndTime", "signEndTime",
-                "applyEndTime", "enrollEndTime", "registrationEndTime", "joinEndDate"));
+                "applyEndTime", "enrollEndTime", "registrationEndTime", "joinEndDate"), true);
         act.actStart = parseTime(pick(a, "startdateDate", "activityStartTime", "startTime",
                 "beginTime", "startDate"));
         act.actEnd = parseTime(pick(a, "enddate", "activityEndTime", "endTime", "finishTime",
-                "endDate"));
+                "endDate", "activityStartTime", "activitytime"), true);
 
         long now = System.currentTimeMillis();
         switch (act.statusRaw) {
@@ -272,9 +274,17 @@ public final class ActivityNormalizer {
         }
     }
 
-    /** 时间戳可能是 13 位毫秒 / 10 位秒 / 日期字符串。 */
+    /** 时间戳可能是 13 位毫秒 / 10 位秒 / 日期字符串（含点分日期与「至」区间串）。 */
     private static long parseTime(String v) {
-        if (v.isEmpty() || "0".equals(v)) {
+        return parseTime(v, false);
+    }
+
+    /**
+     * 解析时间。区间串（如 "2026.12.13 08:00 至 2026.12.21 21:00"）
+     * last=false 取第一个日期，last=true 取最后一个日期。
+     */
+    private static long parseTime(String v, boolean last) {
+        if (v == null || v.isEmpty() || "0".equals(v)) {
             return 0;
         }
         if (v.matches("\\d{13}")) {
@@ -283,16 +293,31 @@ public final class ActivityNormalizer {
         if (v.matches("\\d{10}")) {
             return Long.parseLong(v) * 1000L;
         }
-        try {
-            String pattern = v.length() >= 16 ? "yyyy-MM-dd HH:mm" : "yyyy-MM-dd";
-            String text = v.replace("T", " ");
-            if (text.length() > pattern.length()) {
-                text = text.substring(0, pattern.length());
-            }
-            Date date = new SimpleDateFormat(pattern, Locale.ROOT).parse(text);
-            return date != null ? date.getTime() : 0;
-        } catch (Exception e) {
+        String text = v.replace("T", " ").trim();
+        Matcher m = DATE_TOKEN.matcher(text);
+        List<String> tokens = new ArrayList<>();
+        while (m.find()) {
+            tokens.add(m.group().replace('.', '-').replace('/', '-'));
+        }
+        if (tokens.isEmpty()) {
             return 0;
         }
+        String chosen = last ? tokens.get(tokens.size() - 1) : tokens.get(0);
+        String[] patterns = {"yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd"};
+        for (String p : patterns) {
+            try {
+                Date d = new SimpleDateFormat(p, Locale.ROOT).parse(chosen);
+                if (d != null) {
+                    return d.getTime();
+                }
+            } catch (Exception ignored) {
+                // 换下一个格式
+            }
+        }
+        return 0;
     }
+
+    /** 匹配 "2026-12-13" / "2026.12.13 08:00" / "2026/12/13 08:00:00" 等日期片段。 */
+    private static final Pattern DATE_TOKEN = Pattern.compile(
+            "\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2}(?:[ T]\\d{1,2}:\\d{2}(?::\\d{2})?)?");
 }
