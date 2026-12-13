@@ -184,7 +184,6 @@ public class DmClient {
                 .url(HOST + path)
                 .header("standardUA", identity.standardUA())
                 .header("User-Agent", "okhttp/3.11.0")
-                .header("Accept-Encoding", "gzip")
                 .post(body)
                 .build();
         try (Response response = http.newCall(request).execute()) {
