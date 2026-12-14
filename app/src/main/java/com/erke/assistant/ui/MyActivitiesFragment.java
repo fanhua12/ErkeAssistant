@@ -51,8 +51,9 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
 
     private List<Activity> all = new ArrayList<>();
     private Set<String> completedIds = new HashSet<>();
+    private Set<String> favoriteIds = new HashSet<>();
     private boolean loading = false;
-    /** 0=已报名 1=已完成 */
+    /** 0=已报名 1=已完成 2=收藏 */
     private int currentTab = 0;
 
     @Nullable
@@ -69,6 +70,7 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
         emptyView = view.findViewById(R.id.empty_text);
         scoreBar = view.findViewById(R.id.mine_score_bar);
         tabs = view.findViewById(R.id.mine_tabs);
+        tabs.addTab(tabs.newTab());
         tabs.addTab(tabs.newTab());
         tabs.addTab(tabs.newTab());
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
@@ -146,7 +148,10 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
                 scoreBar.setVisibility(View.VISIBLE);
                 scoreBar.setText(getString(R.string.my_score) + r.scoreText);
             }
-            completedIds = DbHelper.get(requireContext()).completedIds();
+            DbHelper db = DbHelper.get(requireContext());
+            completedIds = db.completedIds();
+            favoriteIds = db.favoriteIds();
+            adapter.setFavoriteIds(favoriteIds);
             render();
         });
     }
@@ -202,18 +207,53 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
                 joined.add(a);
             }
         }
-        // 顶部左右页签切换，避免两栏上下堆叠翻太久
+        // 收藏与报名/完成状态无关：单独一栏，数据来自本地收藏表
+        List<Activity> favs = favoriteList();
+
+        // 顶部页签切换，避免多栏上下堆叠翻太久
         tabs.getTabAt(0).setText(String.format(Locale.CHINA, "%s（%d）",
                 getString(R.string.mine_signed_up), joined.size()));
         tabs.getTabAt(1).setText(String.format(Locale.CHINA, "%s（%d）",
                 getString(R.string.mine_completed), done.size()));
+        tabs.getTabAt(2).setText(String.format(Locale.CHINA, "%s（%d）",
+                getString(R.string.mine_favorites), favs.size()));
 
-        List<Activity> show = currentTab == 0 ? joined : done;
+        List<Activity> show = currentTab == 0 ? joined
+                : currentTab == 1 ? done : favs;
         List<Object> rows = new ArrayList<>(show);
         adapter.submit(rows);
-        emptyView.setText(currentTab == 0
-                ? R.string.empty_mine : R.string.empty_mine_done);
+        emptyView.setText(currentTab == 0 ? R.string.empty_mine
+                : currentTab == 1 ? R.string.empty_mine_done
+                : R.string.empty_favorites);
         emptyView.setVisibility(show.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    /** 收藏栏列表：优先用服务器最新数据，没拉到的用收藏时的快照兜底。 */
+    private List<Activity> favoriteList() {
+        List<Activity> out = new ArrayList<>();
+        for (DbHelper.Favorite f : DbHelper.get(requireContext()).allFavorites()) {
+            Activity hit = null;
+            for (Activity a : all) {
+                if (a.aid.equals(f.activityId)) {
+                    hit = a;
+                    break;
+                }
+            }
+            if (hit == null && !f.json.isEmpty()) {
+                try {
+                    hit = ActivityNormalizer.normalize(new JSONObject(f.json));
+                } catch (Exception ignored) {
+                    // 快照坏了就退化成只有标题的卡片
+                }
+            }
+            if (hit == null) {
+                hit = new Activity();
+                hit.aid = f.activityId;
+                hit.name = f.name;
+            }
+            out.add(hit);
+        }
+        return out;
     }
 
     @Override
@@ -224,11 +264,22 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
     @Override
     public void onResume() {
         super.onResume();
-        // 从详情页标记/撤销完成后回来，刷新两栏分组
+        // 从详情页标记/撤销完成、收藏后回来，刷新分组与角标
         if (adapter != null && isAdded()) {
-            completedIds = DbHelper.get(requireContext()).completedIds();
+            DbHelper db = DbHelper.get(requireContext());
+            completedIds = db.completedIds();
+            favoriteIds = db.favoriteIds();
+            adapter.setFavoriteIds(favoriteIds);
             render();
         }
+    }
+
+    @Override
+    public void onItemLongClick(Activity activity) {
+        ActivityAdapter.toggleFavorite(requireContext(), activity);
+        favoriteIds = DbHelper.get(requireContext()).favoriteIds();
+        adapter.setFavoriteIds(favoriteIds);
+        render();
     }
 
     @Override

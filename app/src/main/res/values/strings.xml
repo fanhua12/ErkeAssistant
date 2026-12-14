@@ -41,8 +41,14 @@
     <string name="no_more">没有更多了</string>
     <string name="empty_plaza">还没拉到活动，下拉刷新试试</string>
     <string name="empty_search">没找到匹配的活动。搜索范围是已加载的活动，点底部「加载更多」可扩大范围。</string>
+    <string name="mine_favorites">收藏</string>
     <string name="empty_mine">还没有报名过活动</string>
     <string name="empty_mine_done">还没有标记已完成的活动</string>
+    <string name="empty_favorites">还没有收藏的活动\n在任意活动卡片上长按即可收藏</string>
+    <string name="fav_added">已收藏</string>
+    <string name="fav_removed">已取消收藏</string>
+    <string name="fav_add_action">收藏</string>
+    <string name="fav_remove_action">取消收藏</string>
 
     <string name="detail_title">活动详情</string>
     <string name="label_state">状态</string>

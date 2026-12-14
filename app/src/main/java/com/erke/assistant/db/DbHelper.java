@@ -15,6 +15,7 @@ import java.util.Set;
  * 本地数据库：
  * reminders        报名提醒（一次性闹钟的持久化，重启后靠它恢复）
  * completed_marks  「已完成」手动标记（纯本地，不同步服务器）
+ * favorites        「收藏」标记（纯本地，与报名/完成状态无关）
  * activity_cache   活动详情缓存（先展示旧数据再联网刷新，也用于离线对照）
  * plaza_cache      广场列表缓存（离线秒开）
  *
@@ -23,7 +24,7 @@ import java.util.Set;
 public class DbHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "erke_assistant.db";
-    private static final int DB_VERSION = 3;
+    private static final int DB_VERSION = 4;
 
     private static volatile DbHelper instance;
     private final Context appContext;
@@ -57,6 +58,11 @@ public class DbHelper extends SQLiteOpenHelper {
                 + "activity_id TEXT PRIMARY KEY,"
                 + "name TEXT NOT NULL DEFAULT '',"
                 + "marked_at INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE favorites("
+                + "activity_id TEXT PRIMARY KEY,"
+                + "name TEXT NOT NULL DEFAULT '',"
+                + "json TEXT NOT NULL DEFAULT '',"
+                + "added_at INTEGER NOT NULL)");
         db.execSQL("CREATE TABLE activity_cache("
                 + "activity_id TEXT PRIMARY KEY,"
                 + "json TEXT NOT NULL,"
@@ -91,6 +97,13 @@ public class DbHelper extends SQLiteOpenHelper {
                         + "|' || activity_id");
                 db.execSQL("UPDATE plaza_cache SET key='" + uid + "|' || key");
             }
+        }
+        if (oldVersion < 4) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS favorites("
+                    + "activity_id TEXT PRIMARY KEY,"
+                    + "name TEXT NOT NULL DEFAULT '',"
+                    + "json TEXT NOT NULL DEFAULT '',"
+                    + "added_at INTEGER NOT NULL)");
         }
     }
 
@@ -212,6 +225,73 @@ public class DbHelper extends SQLiteOpenHelper {
             }
         }
         return ids;
+    }
+
+    // ---------------- 收藏 ----------------
+
+    /** json 存活动快照：收藏了广场里没报名的活动时，收藏页也能离线渲染卡片。 */
+    public void addFavorite(String activityId, String name, String json) {
+        ContentValues v = new ContentValues();
+        v.put("activity_id", key(activityId));
+        v.put("name", name);
+        v.put("json", json == null ? "" : json);
+        v.put("added_at", System.currentTimeMillis());
+        getWritableDatabase().insertWithOnConflict("favorites", null, v,
+                SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public void removeFavorite(String activityId) {
+        getWritableDatabase().delete("favorites", "activity_id=?",
+                new String[]{key(activityId)});
+    }
+
+    public boolean isFavorite(String activityId) {
+        try (Cursor c = getReadableDatabase().query("favorites",
+                new String[]{"activity_id"}, "activity_id=?",
+                new String[]{key(activityId)}, null, null, null)) {
+            return c != null && c.moveToFirst();
+        }
+    }
+
+    public Set<String> favoriteIds() {
+        Set<String> ids = new HashSet<>();
+        try (Cursor c = getReadableDatabase().query("favorites",
+                new String[]{"activity_id"}, "activity_id LIKE ?",
+                new String[]{uid() + "|%"}, null, null, null)) {
+            if (c != null) {
+                while (c.moveToNext()) {
+                    ids.add(strip(c.getString(0)));
+                }
+            }
+        }
+        return ids;
+    }
+
+    /** 收藏列表，按收藏时间倒序（新收的排前面）。 */
+    public List<Favorite> allFavorites() {
+        List<Favorite> out = new ArrayList<>();
+        try (Cursor c = getReadableDatabase().query("favorites", null,
+                "activity_id LIKE ?", new String[]{uid() + "|%"},
+                null, null, "added_at DESC")) {
+            if (c != null) {
+                while (c.moveToNext()) {
+                    Favorite f = new Favorite();
+                    f.activityId = strip(
+                            c.getString(c.getColumnIndexOrThrow("activity_id")));
+                    f.name = c.getString(c.getColumnIndexOrThrow("name"));
+                    f.json = c.getString(c.getColumnIndexOrThrow("json"));
+                    out.add(f);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** 收藏记录。 */
+    public static class Favorite {
+        public String activityId = "";
+        public String name = "";
+        public String json = "";
     }
 
     // ---------------- 活动缓存 ----------------

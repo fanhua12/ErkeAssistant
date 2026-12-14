@@ -50,6 +50,15 @@
             android:layout_height="1dp"
             android:layout_weight="1" />
         <ImageView
+            android:id="@+id/item_star"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginEnd="10dp"
+            android:contentDescription="@string/mine_favorites"
+            android:src="@drawable/ic_star"
+            android:visibility="gone"
+            app:tint="@color/star" />
+        <ImageView
             android:id="@+id/item_bell"
             android:layout_width="16dp"
             android:layout_height="16dp"

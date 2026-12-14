@@ -108,6 +108,20 @@ public class Activity {
         return ref < cal.getTimeInMillis();
     }
 
+    /**
+     * 是否允许取消报名：只在报名时间范围内提供。
+     * 有截止时间字段时以时间为准（并排除已结束/活动中），
+     * 我的活动列表不带截止时间字段，此时只信「报名中/已满员」状态，
+     * 避免状态码不认识（如官方文案「已完结」）时误放出取消入口。
+     */
+    public boolean canCancelNow() {
+        if (signEnd > 0) {
+            return System.currentTimeMillis() <= signEnd
+                    && !STATE_ENDED.equals(state) && !STATE_RUNNING.equals(state);
+        }
+        return STATE_OPEN.equals(state) || STATE_FULL.equals(state);
+    }
+
     /** 已结束/已完结的活动才显示签到发分状态标签。 */
     public boolean showFinishTag() {
         return STATE_ENDED.equals(state) || STATE_UNKNOWN.equals(state)

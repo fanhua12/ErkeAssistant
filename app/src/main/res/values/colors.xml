@@ -15,4 +15,5 @@
     <color name="state_full">#BD4054</color>
     <color name="state_running">#3564DB</color>
     <color name="state_ended">#64748B</color>
+    <color name="star">#E8A23D</color>
 </resources>

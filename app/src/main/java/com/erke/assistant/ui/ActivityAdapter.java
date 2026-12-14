@@ -1,7 +1,9 @@
 package com.erke.assistant.ui;
 
+import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.content.res.ColorStateList;
+import android.widget.Toast;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.BackgroundColorSpan;
@@ -17,6 +19,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.erke.assistant.R;
+import com.erke.assistant.db.DbHelper;
 import com.erke.assistant.model.Activity;
 import com.erke.assistant.util.Times;
 
@@ -46,6 +49,9 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         /** 我的活动-已报名：取消报名（服务器操作）。 */
         void onCancelClick(Activity activity);
 
+        /** 长按卡片：收藏 / 取消收藏（纯本地）。 */
+        void onItemLongClick(Activity activity);
+
         void onLoadMore();
     }
 
@@ -53,6 +59,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private final Listener listener;
     private final boolean mineMode;
     private final Set<String> reminderIds = new HashSet<>();
+    private final Set<String> favoriteIds = new HashSet<>();
     private String highlight = "";
     private int footerState = FOOTER_MORE;
 
@@ -75,6 +82,31 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             reminderIds.addAll(ids);
         }
         notifyDataSetChanged();
+    }
+
+    /** 已收藏的活动 id，卡片上显示小星标。 */
+    public void setFavoriteIds(Set<String> ids) {
+        favoriteIds.clear();
+        if (ids != null) {
+            favoriteIds.addAll(ids);
+        }
+        notifyDataSetChanged();
+    }
+
+    /** 长按卡片切换收藏（纯本地，不动服务器）；返回切换后是否已收藏。 */
+    static boolean toggleFavorite(Context ctx, Activity a) {
+        DbHelper db = DbHelper.get(ctx);
+        boolean nowFav;
+        if (db.isFavorite(a.aid)) {
+            db.removeFavorite(a.aid);
+            nowFav = false;
+            Toast.makeText(ctx, R.string.fav_removed, Toast.LENGTH_SHORT).show();
+        } else {
+            db.addFavorite(a.aid, a.name, a.rawJson);
+            nowFav = true;
+            Toast.makeText(ctx, R.string.fav_added, Toast.LENGTH_SHORT).show();
+        }
+        return nowFav;
     }
 
     /** 搜索关键词：命中的活动名部分高亮。 */
@@ -147,6 +179,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         final TextView chip;
         final TextView tag;
         final View bell;
+        final View star;
         final TextView sub1;
         final TextView sub2;
         final TextView sub3;
@@ -158,6 +191,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             chip = itemView.findViewById(R.id.item_chip);
             tag = itemView.findViewById(R.id.item_tag);
             bell = itemView.findViewById(R.id.item_bell);
+            star = itemView.findViewById(R.id.item_star);
             sub1 = itemView.findViewById(R.id.item_sub1);
             sub2 = itemView.findViewById(R.id.item_sub2);
             sub3 = itemView.findViewById(R.id.item_sub3);
@@ -168,6 +202,8 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             name.setText(highlighted(a.name));
             chip.setText(a.stateLabel());
             bell.setVisibility(!mineMode && reminderIds.contains(a.aid)
+                    ? View.VISIBLE : View.GONE);
+            star.setVisibility(favoriteIds.contains(a.aid)
                     ? View.VISIBLE : View.GONE);
             if (mineMode && a.showFinishTag()) {
                 tag.setVisibility(View.VISIBLE);
@@ -202,11 +238,9 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
 
             if (mineMode) {
                 boolean auto = a.isPastAcademicYear();
-                // 报名截止（状态报名中以外）不再提供取消报名
+                // 只在报名时间范围内提供取消报名（正向判定，状态码不认识也不误放）
                 boolean canCancel = !auto && !a.signUpId.isEmpty()
-                        && !Activity.STATE_ENDED.equals(a.state)
-                        && !Activity.STATE_RUNNING.equals(a.state)
-                        && !(a.signEnd > 0 && a.signEnd <= System.currentTimeMillis());
+                        && a.canCancelNow();
                 action2.setVisibility(canCancel ? View.VISIBLE : View.GONE);
                 action2.setText(R.string.btn_cancel_signup);
                 action2.setOnClickListener(canCancel
@@ -220,6 +254,10 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
                 action2.setOnClickListener(null);
             }
             itemView.setOnClickListener(v -> listener.onItemClick(a));
+            itemView.setOnLongClickListener(v -> {
+                listener.onItemLongClick(a);
+                return true;
+            });
         }
 
         private void tintButton(int colorRes) {

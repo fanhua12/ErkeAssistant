@@ -14,6 +14,7 @@ import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -64,6 +65,7 @@ public class ActivityDetailActivity extends AppCompatActivity {
     private Activity activity;
     private JSONObject signupInfo;
     private DbHelper db;
+    private MaterialToolbar toolbar;
 
     private TextView titleView;
     private TextView chipView;
@@ -90,9 +92,18 @@ public class ActivityDetailActivity extends AppCompatActivity {
         autoSignup = getIntent().getBooleanExtra(EXTRA_AUTO_SIGNUP, false);
         db = DbHelper.get(this);
 
-        MaterialToolbar toolbar = findViewById(R.id.detail_toolbar);
+        toolbar = findViewById(R.id.detail_toolbar);
         toolbar.setTitle(R.string.detail_title);
         toolbar.setNavigationOnClickListener(v -> finish());
+        toolbar.inflateMenu(R.menu.menu_detail);
+        toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.action_favorite && activity != null) {
+                ActivityAdapter.toggleFavorite(this, activity);
+                updateButtons();
+                return true;
+            }
+            return false;
+        });
 
         titleView = findViewById(R.id.detail_title);
         chipView = findViewById(R.id.detail_chip);
@@ -298,10 +309,7 @@ public class ActivityDetailActivity extends AppCompatActivity {
 
         boolean open = Activity.STATE_OPEN.equals(activity.state);
         // 报名截止后就不能再取消（服务器规则：活动不在报名中不能取消）
-        boolean signupClosed = (activity.signEnd > 0 && now > activity.signEnd)
-                || Activity.STATE_ENDED.equals(activity.state)
-                || Activity.STATE_RUNNING.equals(activity.state);
-        if (activity.joinedByMe && !signupClosed) {
+        if (activity.joinedByMe && activity.canCancelNow()) {
             // 已报名：同一个按钮变「报名中」，再点走取消报名流程
             signupButton.setVisibility(View.VISIBLE);
             signupButton.setText(R.string.btn_signed_state);
@@ -331,6 +339,16 @@ public class ActivityDetailActivity extends AppCompatActivity {
                 }
                 updateButtons();
             });
+        }
+
+        // 工具栏星标：已收藏点亮为星标色，未收藏跟随文字色
+        MenuItem favItem = toolbar.getMenu().findItem(R.id.action_favorite);
+        if (favItem != null && favItem.getIcon() != null) {
+            boolean fav = db.isFavorite(activityId);
+            favItem.setTitle(fav ? R.string.fav_remove_action
+                    : R.string.fav_add_action);
+            favItem.getIcon().setTint(ContextCompat.getColor(this,
+                    fav ? R.color.star : R.color.text_main));
         }
     }
 

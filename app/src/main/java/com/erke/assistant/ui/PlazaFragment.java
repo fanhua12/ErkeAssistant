@@ -139,9 +139,11 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
     @Override
     public void onResume() {
         super.onResume();
-        // 从详情页设完提醒回来，刷新铃铛角标
+        // 从详情页设完提醒/收藏回来，刷新铃铛和星标角标
         if (adapter != null && isAdded()) {
-            adapter.setReminderIds(DbHelper.get(requireContext()).reminderIds());
+            DbHelper db = DbHelper.get(requireContext());
+            adapter.setReminderIds(db.reminderIds());
+            adapter.setFavoriteIds(db.favoriteIds());
         }
     }
 
@@ -323,7 +325,9 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
                     ended.add(a);
             }
         }
-        java.util.Set<String> reminderIds = DbHelper.get(requireContext()).reminderIds();
+        DbHelper db = DbHelper.get(requireContext());
+        java.util.Set<String> reminderIds = db.reminderIds();
+        adapter.setFavoriteIds(db.favoriteIds());
         java.util.Comparator<Activity> topFirst = (x, y) -> Integer.compare(
                 reminderIds.contains(x.aid) ? 0 : 1,
                 reminderIds.contains(y.aid) ? 0 : 1);
@@ -365,6 +369,12 @@ public class PlazaFragment extends Fragment implements ActivityAdapter.Listener 
     @Override
     public void onCancelClick(Activity activity) {
         // 广场页卡片纯展示，没有操作按钮
+    }
+
+    @Override
+    public void onItemLongClick(Activity activity) {
+        ActivityAdapter.toggleFavorite(requireContext(), activity);
+        adapter.setFavoriteIds(DbHelper.get(requireContext()).favoriteIds());
     }
 
     @Override

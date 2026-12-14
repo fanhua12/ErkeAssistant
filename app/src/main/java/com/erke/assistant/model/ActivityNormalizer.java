@@ -89,7 +89,7 @@ public final class ActivityNormalizer {
                     act.state = Activity.STATE_OPEN;
                 } else if (act.statusText.contains("进行")) {
                     act.state = Activity.STATE_RUNNING;
-                } else if (act.statusText.contains("结束")) {
+                } else if (act.statusText.contains("结束") || act.statusText.contains("完结")) {
                     // 「报名已结束」不代表活动结束：按活动时间判断活动中/已结束
                     act.state = (act.actEnd > 0 && now <= act.actEnd)
                             ? Activity.STATE_RUNNING : Activity.STATE_ENDED;
