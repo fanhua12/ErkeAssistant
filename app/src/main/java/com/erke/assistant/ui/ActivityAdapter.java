@@ -62,6 +62,8 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
     private final Set<String> favoriteIds = new HashSet<>();
     private String highlight = "";
     private int footerState = FOOTER_MORE;
+    /** 收藏页签不提供取消报名入口 */
+    private boolean showCancel = true;
 
     public ActivityAdapter(Listener listener, boolean mineMode) {
         this.listener = listener;
@@ -82,6 +84,10 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             reminderIds.addAll(ids);
         }
         notifyDataSetChanged();
+    }
+
+    public void setShowCancel(boolean show) {
+        showCancel = show;
     }
 
     /** 已收藏的活动 id，卡片上显示小星标。 */
@@ -239,7 +245,7 @@ public class ActivityAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             if (mineMode) {
                 boolean auto = a.isPastAcademicYear();
                 // 只在报名时间范围内提供取消报名（正向判定，状态码不认识也不误放）
-                boolean canCancel = !auto && !a.signUpId.isEmpty()
+                boolean canCancel = showCancel && !auto && !a.signUpId.isEmpty()
                         && a.canCancelNow();
                 action2.setVisibility(canCancel ? View.VISIBLE : View.GONE);
                 action2.setText(R.string.btn_cancel_signup);

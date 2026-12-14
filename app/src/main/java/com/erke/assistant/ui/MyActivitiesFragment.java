@@ -220,6 +220,7 @@ public class MyActivitiesFragment extends Fragment implements ActivityAdapter.Li
 
         List<Activity> show = currentTab == 0 ? joined
                 : currentTab == 1 ? done : favs;
+        adapter.setShowCancel(currentTab != 2);
         List<Object> rows = new ArrayList<>(show);
         adapter.submit(rows);
         emptyView.setText(currentTab == 0 ? R.string.empty_mine
